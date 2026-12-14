@@ -1,10 +1,12 @@
 using CampusEvents.Domain.Entities;
+using CampusEvents.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace CampusEvents.Infrastructure.Persistence;
 
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-    : DbContext(options)
+    : IdentityUserContext<ApplicationUser>(options)
 {
     public DbSet<Event> Events => Set<Event>();
 
@@ -14,9 +16,53 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(user => user.FirstName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(user => user.LastName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(user => user.Email)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            entity.Property(user => user.NormalizedEmail)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            entity.Property(user => user.Role)
+                .HasConversion<string>()
+                .HasMaxLength(24)
+                .IsRequired();
+
+            entity.ToTable("AspNetUsers", table =>
+                table.HasCheckConstraint(
+                    "CK_AspNetUsers_Role",
+                    "[Role] IN ('Student', 'Organizer', 'Admin')"));
+
+            entity.HasIndex(user => user.NormalizedEmail)
+                .IsUnique()
+                .HasDatabaseName("EmailIndex");
+        });
+
         modelBuilder.Entity<Event>(entity =>
         {
-            entity.ToTable("Events");
+            entity.ToTable("Events", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Events_Capacity_Positive",
+                    "[Capacity] > 0");
+                table.HasCheckConstraint(
+                    "CK_Events_TimeRange_Valid",
+                    "[StartsAt] < [EndsAt]");
+                table.HasCheckConstraint(
+                    "CK_Events_Category_Valid",
+                    "[Category] IN (0, 1, 2, 3, 4)");
+            });
             entity.HasKey(eventEntity => eventEntity.Id);
 
             entity.Property(eventEntity => eventEntity.Title)
@@ -67,13 +113,16 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<Registration>(entity =>
         {
-            entity.ToTable("Registrations");
+            entity.ToTable("Registrations", table =>
+                table.HasCheckConstraint(
+                    "CK_Registrations_Status_Valid",
+                    "[Status] IN (0, 1, 2)"));
             entity.HasKey(registration => registration.Id);
 
             entity.Property(registration => registration.EventId)
                 .IsRequired();
 
-            entity.Property(registration => registration.StudentId)
+            entity.Property(registration => registration.UserId)
                 .HasMaxLength(450)
                 .IsRequired();
 
@@ -89,16 +138,28 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.HasIndex(registration => new
                 {
                     registration.EventId,
-                    registration.StudentId
+                    registration.UserId
                 })
                 .IsUnique()
-                .HasDatabaseName("IX_Registrations_EventId_StudentId");
+                .HasDatabaseName("IX_Registrations_EventId_UserId");
         });
 
         modelBuilder.Entity<Event>()
             .HasMany<Registration>()
             .WithOne()
             .HasForeignKey(registration => registration.EventId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Event>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(eventEntity => eventEntity.OrganizerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Registration>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(registration => registration.UserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

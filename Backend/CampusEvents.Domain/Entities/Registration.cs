@@ -8,7 +8,7 @@ public sealed class Registration
 
     public Guid EventId { get; set; }
 
-    public required string StudentId { get; set; }
+    public required string UserId { get; set; }
 
     public RegistrationStatus Status { get; set; }
 
