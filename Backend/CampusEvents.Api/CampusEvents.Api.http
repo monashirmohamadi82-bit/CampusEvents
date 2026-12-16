@@ -4,3 +4,61 @@ GET {{CampusEvents.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Request a password-reset code
+POST {{CampusEvents.Api_HostAddress}}/api/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "student@example.test"
+}
+
+###
+
+### Verify the password-reset code (replace with the emailed code)
+POST {{CampusEvents.Api_HostAddress}}/api/auth/verify-reset-code
+Content-Type: application/json
+
+{
+  "email": "student@example.test",
+  "code": "123456"
+}
+
+###
+
+### Reset the password (replace the token with the verification response)
+POST {{CampusEvents.Api_HostAddress}}/api/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "student@example.test",
+  "resetToken": "replace-with-reset-token",
+  "newPassword": "New-Password2!",
+  "confirmPassword": "New-Password2!"
+}
+
+###
+
+### Register a student account
+POST {{CampusEvents.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Ava",
+  "lastName": "Student",
+  "email": "ava@example.test",
+  "password": "CampusEvents-Test1!"
+}
+
+###
+
+### Confirm email (replace both values with those from the received link)
+POST {{CampusEvents.Api_HostAddress}}/api/auth/confirm-email
+Content-Type: application/json
+
+{
+  "userId": "replace-with-user-id",
+  "token": "replace-with-identity-token"
+}
+
+###

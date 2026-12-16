@@ -199,6 +199,9 @@ namespace CampusEvents.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<DateTimeOffset?>("WelcomeEmailAttemptedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
@@ -213,6 +216,55 @@ namespace CampusEvents.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUsers", null, t =>
                         {
                             t.HasCheckConstraint("CK_AspNetUsers_Role", "[Role] IN ('Student', 'Organizer', 'Admin')");
+                        });
+                });
+
+            modelBuilder.Entity("CampusEvents.Infrastructure.Persistence.PasswordResetChallenge", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("CodeExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CodeHash")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<DateTimeOffset?>("CodeVerifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("LastCodeSentAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ResendCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ResendWindowStartedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ResetGrantExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ResetGrantHash")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PasswordResetChallenges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PasswordResetChallenges_FailedAttempts", "[FailedAttempts] BETWEEN 0 AND 5");
                         });
                 });
 
@@ -303,6 +355,15 @@ namespace CampusEvents.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusEvents.Infrastructure.Persistence.PasswordResetChallenge", b =>
+                {
+                    b.HasOne("CampusEvents.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

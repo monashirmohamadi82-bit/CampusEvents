@@ -12,9 +12,57 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Registration> Registrations => Set<Registration>();
 
+    public DbSet<PasswordResetChallenge> PasswordResetChallenges =>
+        Set<PasswordResetChallenge>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<PasswordResetChallenge>(entity =>
+        {
+            entity.ToTable("PasswordResetChallenges", table =>
+                table.HasCheckConstraint(
+                    "CK_PasswordResetChallenges_FailedAttempts",
+                    "[FailedAttempts] BETWEEN 0 AND 5"));
+            entity.HasKey(challenge => challenge.UserId);
+
+            entity.Property(challenge => challenge.UserId)
+                .HasMaxLength(450)
+                .IsRequired();
+
+            entity.Property(challenge => challenge.CodeHash)
+                .HasMaxLength(512);
+
+            entity.Property(challenge => challenge.CodeExpiresAtUtc)
+                .IsRequired();
+
+            entity.Property(challenge => challenge.FailedAttempts)
+                .IsRequired();
+
+            entity.Property(challenge => challenge.LastCodeSentAtUtc)
+                .IsRequired();
+
+            entity.Property(challenge => challenge.ResendWindowStartedAtUtc)
+                .IsRequired();
+
+            entity.Property(challenge => challenge.ResendCount)
+                .IsRequired();
+
+            entity.Property(challenge => challenge.ResetGrantHash)
+                .HasMaxLength(512);
+
+            entity.Property(challenge => challenge.ResetGrantExpiresAtUtc);
+            entity.Property(challenge => challenge.CodeVerifiedAtUtc);
+            entity.Property(challenge => challenge.RowVersion)
+                .IsRowVersion()
+                .IsRequired();
+
+            entity.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(challenge => challenge.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<ApplicationUser>(entity =>
         {
@@ -38,6 +86,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .HasConversion<string>()
                 .HasMaxLength(24)
                 .IsRequired();
+
+            entity.Property(user => user.WelcomeEmailAttemptedAtUtc);
 
             entity.ToTable("AspNetUsers", table =>
                 table.HasCheckConstraint(

@@ -75,6 +75,15 @@ Order the waitlist by `WaitlistEnteredAt`, then by the registration record's ide
 - Do not add dependencies or change the architecture without first explaining the reason and obtaining the user's approval.
 - Do not make unrelated changes or implement unapproved features.
 
+## User Interface Language
+
+- All text presented to users in the application must be in Persian, including errors and validation messages, success messages, warnings, help text, and operation confirmations.
+- Use Persian for button labels, page titles, forms, placeholders, empty states, and messages related to sign-in, registration, email confirmation, password recovery, and user management.
+- Backend error messages intended to be shown in the frontend must be clear, understandable Persian.
+- Keep technical identifiers in English, including class, method, and variable names, API routes, and database field names.
+- Do not rename libraries or internal programming messages solely to translate them.
+- Ensure Persian display text is well-written, clear, non-ambiguous, and presented with appropriate right-to-left layout. Avoid literal or confusing translations.
+
 ## Tests
 
 Provide at least one automated test for each rule R1–R7. Also test:
