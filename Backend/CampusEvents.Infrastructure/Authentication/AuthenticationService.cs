@@ -35,12 +35,25 @@ public sealed class AuthenticationService(
     private static readonly TimeSpan PasswordResetGrantLifetime = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan PasswordResetResendCooldown = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan PasswordResetResendWindow = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan AccountReactivationResendCooldown =
+        TimeSpan.FromMinutes(1);
+    private const string AccountReactivationTokenPurpose =
+        "CampusEvents.AccountReactivation";
 
     public async Task<UserDto> RegisterStudentAsync(
         RegisterStudentRequest request,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        var studentNumber = request.StudentNumber.Trim();
+        if (string.IsNullOrWhiteSpace(studentNumber) ||
+            string.IsNullOrWhiteSpace(request.FieldOfStudy) ||
+            !Enum.IsDefined(request.StudyLevel))
+        {
+            throw new StudentRegistrationException(
+                StudentRegistrationFailure.ValidationFailed);
+        }
 
         var user = new ApplicationUser
         {
@@ -49,7 +62,11 @@ public sealed class AuthenticationService(
             Email = request.Email.Trim(),
             UserName = request.Email.Trim(),
             Role = UserRole.Student,
-            EmailConfirmed = false
+            EmailConfirmed = false,
+            StudentNumber = studentNumber,
+            FieldOfStudy = request.FieldOfStudy.Trim(),
+            StudyLevel = request.StudyLevel,
+            Specialization = NormalizeOptional(request.Specialization)
         };
 
         IdentityResult creationResult;
@@ -59,6 +76,12 @@ public sealed class AuthenticationService(
         }
         catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
         {
+            if (IsStudentNumberConstraintViolation(exception))
+            {
+                throw new StudentRegistrationException(
+                    StudentRegistrationFailure.StudentNumberAlreadyInUse);
+            }
+
             throw new StudentRegistrationException(
                 StudentRegistrationFailure.EmailAlreadyInUse);
         }
@@ -149,20 +172,88 @@ public sealed class AuthenticationService(
         }
     }
 
+    public async Task ConfirmEmailChangeAsync(
+        string userId,
+        string newEmail,
+        string token,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (string.IsNullOrWhiteSpace(userId) ||
+            string.IsNullOrWhiteSpace(newEmail) ||
+            string.IsNullOrWhiteSpace(token))
+        {
+            throw new EmailConfirmationException();
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken);
+        var user = await dbContext.Users
+            .FromSqlInterpolated(
+                $"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {userId}")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (user is null)
+        {
+            throw new EmailConfirmationException();
+        }
+
+        var existingUser = await userManager.FindByEmailAsync(newEmail);
+        if (existingUser is not null && existingUser.Id != user.Id)
+        {
+            throw new EmailConfirmationException();
+        }
+
+        try
+        {
+            var emailResult = await userManager.ChangeEmailAsync(user, newEmail, token);
+            if (!emailResult.Succeeded)
+            {
+                throw new EmailConfirmationException();
+            }
+
+            var usernameResult = await userManager.SetUserNameAsync(user, newEmail);
+            if (!usernameResult.Succeeded)
+            {
+                throw new EmailConfirmationException();
+            }
+
+            await userManager.UpdateSecurityStampAsync(user);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
+        {
+            throw new EmailConfirmationException();
+        }
+    }
+
     public async Task<AuthenticationSessionDto> LoginAsync(
         LoginRequest request,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (string.IsNullOrWhiteSpace(request.Email) ||
+        if (string.IsNullOrWhiteSpace(request.Identifier) ||
             string.IsNullOrWhiteSpace(request.Password))
         {
             throw new InvalidLoginRequestException();
         }
 
-        var user = await userManager.FindByEmailAsync(request.Email.Trim());
-        if (user is null || await userManager.IsLockedOutAsync(user))
+        var identifier = request.Identifier.Trim();
+        var isEmailIdentifier = identifier.Contains('@');
+        var user = isEmailIdentifier
+            ? await userManager.FindByEmailAsync(identifier)
+            : await dbContext.Users.SingleOrDefaultAsync(
+                candidate => candidate.StudentNumber == identifier &&
+                             candidate.Role == UserRole.Student,
+                cancellationToken);
+
+        if (user is null ||
+            (isEmailIdentifier &&
+             user.Role is not (UserRole.Organizer or UserRole.Admin)) ||
+            user.AccountStatus != AccountStatus.Active ||
+            await userManager.IsLockedOutAsync(user))
         {
             throw new InvalidCredentialsException();
         }
@@ -195,7 +286,7 @@ public sealed class AuthenticationService(
         }
 
         var user = await userManager.FindByIdAsync(tokenPayload.UserId);
-        if (user is null)
+        if (user is null || user.AccountStatus != AccountStatus.Active)
         {
             throw new InvalidCredentialsException();
         }
@@ -223,6 +314,114 @@ public sealed class AuthenticationService(
             user,
             tokenPayload.SessionId,
             cancellationToken);
+    }
+
+    public async Task RequestAccountReactivationAsync(
+        RequestAccountReactivationRequest request,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null)
+        {
+            return;
+        }
+
+        AccountReactivationMessage? message = null;
+        await using (var transaction = await dbContext.Database.BeginTransactionAsync(
+                         IsolationLevel.Serializable,
+                         cancellationToken))
+        {
+            user = await dbContext.Users
+                .FromSqlInterpolated(
+                    $"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {user.Id}")
+                .SingleOrDefaultAsync(cancellationToken);
+            if (user is null ||
+                user.Role != UserRole.Student ||
+                user.AccountStatus != AccountStatus.Inactive ||
+                user.DeactivationReason != AccountDeactivationReason.Self ||
+                !user.EmailConfirmed)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
+            var now = timeProvider.GetUtcNow();
+            if (user.AccountReactivationRequestedAtUtc is { } lastRequestedAt &&
+                now - lastRequestedAt < AccountReactivationResendCooldown)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
+            user.AccountReactivationRequestedAtUtc = now;
+            EnsureIdentitySucceeded(await userManager.UpdateAsync(user));
+            var token = await userManager.GenerateUserTokenAsync(
+                user,
+                TokenOptions.DefaultProvider,
+                AccountReactivationTokenPurpose);
+            message = new AccountReactivationMessage(
+                user.Id,
+                user.Email!,
+                user.FirstName,
+                token);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        if (message is not null)
+        {
+            try
+            {
+                await emailSender.SendAccountReactivationAsync(
+                    message,
+                    cancellationToken);
+            }
+            catch (EmailDeliveryException)
+            {
+                logger.LogWarning("Account reactivation email delivery failed.");
+            }
+        }
+    }
+
+    public async Task ReactivateAccountAsync(
+        string userId,
+        string token,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+        {
+            throw new InvalidAccountReactivationException();
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken);
+        var user = await dbContext.Users
+            .FromSqlInterpolated(
+                $"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {userId}")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (user is null ||
+            user.Role != UserRole.Student ||
+            user.AccountStatus != AccountStatus.Inactive ||
+            user.DeactivationReason != AccountDeactivationReason.Self ||
+            !user.EmailConfirmed ||
+            !await userManager.VerifyUserTokenAsync(
+                user,
+                TokenOptions.DefaultProvider,
+                AccountReactivationTokenPurpose,
+                token))
+        {
+            throw new InvalidAccountReactivationException();
+        }
+
+        user.AccountStatus = AccountStatus.Active;
+        user.DeactivationReason = null;
+        user.AccountReactivationRequestedAtUtc = null;
+        await RemoveRefreshTokensAsync(user.Id, cancellationToken);
+        EnsureIdentitySucceeded(await userManager.UpdateSecurityStampAsync(user));
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task LogoutAsync(
@@ -536,6 +735,22 @@ public sealed class AuthenticationService(
             new UserDto(user.Id, user.Email!, user.Role));
     }
 
+    private async Task RemoveRefreshTokensAsync(
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        var tokens = await dbContext.UserTokens
+            .Where(token =>
+                token.UserId == userId &&
+                token.LoginProvider == RefreshTokenProvider &&
+                token.Name!.StartsWith(RefreshTokenNamePrefix))
+            .ToListAsync(cancellationToken);
+        dbContext.UserTokens.RemoveRange(tokens);
+    }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private static bool TryParseRefreshToken(
         string? refreshToken,
         out RefreshTokenPayload tokenPayload)
@@ -715,4 +930,10 @@ public sealed class AuthenticationService(
         {
             Number: 2601 or 2627
         };
+
+    private static bool IsStudentNumberConstraintViolation(
+        DbUpdateException exception) =>
+        exception.GetBaseException().Message.Contains(
+            "IX_AspNetUsers_StudentNumber",
+            StringComparison.OrdinalIgnoreCase);
 }

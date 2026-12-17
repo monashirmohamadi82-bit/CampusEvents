@@ -1,4 +1,5 @@
 using CampusEvents.Domain.Entities;
+using CampusEvents.Domain.Enums;
 using CampusEvents.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -87,16 +88,53 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .HasMaxLength(24)
                 .IsRequired();
 
+            entity.Property(user => user.StudentNumber)
+                .HasMaxLength(64);
+
+            entity.Property(user => user.FieldOfStudy)
+                .HasMaxLength(150);
+
+            entity.Property(user => user.StudyLevel)
+                .HasConversion<string>()
+                .HasMaxLength(24);
+
+            entity.Property(user => user.Specialization)
+                .HasMaxLength(150);
+
+            entity.Property(user => user.AccountStatus)
+                .HasConversion<string>()
+                .HasMaxLength(24)
+                .HasDefaultValue(AccountStatus.Active)
+                .HasSentinel((AccountStatus)0)
+                .IsRequired();
+
+            entity.Property(user => user.DeactivationReason)
+                .HasConversion<string>()
+                .HasMaxLength(24);
+
+            entity.Property(user => user.AccountReactivationRequestedAtUtc);
+
             entity.Property(user => user.WelcomeEmailAttemptedAtUtc);
 
             entity.ToTable("AspNetUsers", table =>
+            {
                 table.HasCheckConstraint(
                     "CK_AspNetUsers_Role",
-                    "[Role] IN ('Student', 'Organizer', 'Admin')"));
+                    "[Role] IN ('Student', 'Organizer', 'Admin')");
+                table.HasCheckConstraint(
+                    "CK_AspNetUsers_AccountState",
+                    "([AccountStatus] = 'Active' AND [DeactivationReason] IS NULL) OR " +
+                    "([AccountStatus] = 'Inactive' AND [DeactivationReason] IN ('Self', 'Admin'))");
+            });
 
             entity.HasIndex(user => user.NormalizedEmail)
                 .IsUnique()
                 .HasDatabaseName("EmailIndex");
+
+            entity.HasIndex(user => user.StudentNumber)
+                .IsUnique()
+                .HasFilter("[StudentNumber] IS NOT NULL")
+                .HasDatabaseName("IX_AspNetUsers_StudentNumber");
         });
 
         modelBuilder.Entity<Event>(entity =>

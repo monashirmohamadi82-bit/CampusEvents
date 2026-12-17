@@ -22,15 +22,29 @@ public sealed class GmailEmailSender(
     {
         var confirmationUrl = BuildConfirmationUrl(
             frontendOptions.Value.BaseUrl,
-            confirmation);
+            confirmation,
+            confirmation.NewEmail);
 
         var safeFirstName = HtmlEncoder.Default.Encode(confirmation.FirstName);
+        var isEmailChange = confirmation.NewEmail is not null;
+        var safeNewEmail = isEmailChange
+            ? HtmlEncoder.Default.Encode(confirmation.NewEmail!)
+            : null;
         var safeConfirmationUrl = HtmlEncoder.Default.Encode(confirmationUrl);
         var email = new MimeMessage();
-        email.Subject = "تأیید حساب کاربری شما در سامانه Campus Events";
+        email.Subject = isEmailChange
+            ? "تأیید نشانی ایمیل جدید شما در سامانه Campus Events"
+            : "تأیید حساب کاربری شما در سامانه Campus Events";
         email.Body = new BodyBuilder
         {
-            TextBody =
+            TextBody = isEmailChange
+                ? $"سلام {confirmation.FirstName} عزیز،\n\n" +
+                  $"برای تأیید نشانی ایمیل جدید {confirmation.NewEmail}، لطفاً پیوند زیر را باز کنید:\n" +
+                  $"{confirmationUrl}\n\n" +
+                  "تا پیش از تأیید این پیوند، نشانی ایمیل قبلی شما فعال می‌ماند.\n\n" +
+                  "اگر شما درخواست تغییر ایمیل نداده‌اید، این پیام را نادیده بگیرید.\n\n" +
+                  "با احترام،\nتیم Campus Events"
+                :
                 $"سلام {confirmation.FirstName} عزیز،\n\n" +
                 "به سامانه Campus Events خوش آمدید!\n\n" +
                 "از ثبت‌نام شما سپاسگزاریم.\n\n" +
@@ -42,22 +56,67 @@ public sealed class GmailEmailSender(
                 "اگر شما در این سامانه ثبت‌نام نکرده‌اید، این ایمیل را نادیده بگیرید.\n\n" +
                 "با احترام،\nتیم Campus Events",
             HtmlBody = BuildHtmlEmail(
-                $"<h2>تأیید حساب کاربری</h2>" +
-                $"<p>سلام {safeFirstName} عزیز،</p>" +
-                "<p>به سامانه Campus Events خوش آمدید!</p>" +
-                "<p>از ثبت‌نام شما سپاسگزاریم.</p>" +
-                "<p>برای فعال‌سازی حساب کاربری خود، لطفاً روی دکمهٔ زیر کلیک کنید:</p>" +
-                "<p class=\"button-wrap\">" +
-                $"<a class=\"button\" href=\"{safeConfirmationUrl}\">تأیید حساب کاربری</a>" +
-                "</p>" +
-                "<p>پس از کلیک روی این دکمه، نشانی ایمیل شما تأیید و حساب کاربری‌تان فعال می‌شود. " +
-                "سپس می‌توانید وارد سامانه شوید و رویدادهای دانشگاهی را مشاهده کرده و " +
-                "در رویدادهای موردعلاقهٔ خود ثبت‌نام کنید.</p>" +
-                "<p>اگر شما در این سامانه ثبت‌نام نکرده‌اید، این ایمیل را نادیده بگیرید.</p>" +
-                "<p>با احترام،<br>تیم Campus Events</p>")
+                isEmailChange
+                    ? $"<h2>تأیید نشانی ایمیل جدید</h2>" +
+                      $"<p>سلام {safeFirstName} عزیز،</p>" +
+                      $"<p>برای تأیید نشانی ایمیل جدید <bdi>{safeNewEmail}</bdi>، روی دکمهٔ زیر کلیک کنید:</p>" +
+                      "<p class=\"button-wrap\">" +
+                      $"<a class=\"button\" href=\"{safeConfirmationUrl}\">تأیید ایمیل جدید</a>" +
+                      "</p>" +
+                      "<p>تا پیش از تأیید این پیوند، نشانی ایمیل قبلی شما فعال می‌ماند.</p>" +
+                      "<p>اگر شما درخواست تغییر ایمیل نداده‌اید، این پیام را نادیده بگیرید.</p>" +
+                      "<p>با احترام،<br>تیم Campus Events</p>"
+                    : $"<h2>تأیید حساب کاربری</h2>" +
+                      $"<p>سلام {safeFirstName} عزیز،</p>" +
+                      "<p>به سامانه Campus Events خوش آمدید!</p>" +
+                      "<p>از ثبت‌نام شما سپاسگزاریم.</p>" +
+                      "<p>برای فعال‌سازی حساب کاربری خود، لطفاً روی دکمهٔ زیر کلیک کنید:</p>" +
+                      "<p class=\"button-wrap\">" +
+                      $"<a class=\"button\" href=\"{safeConfirmationUrl}\">تأیید حساب کاربری</a>" +
+                      "</p>" +
+                      "<p>پس از کلیک روی این دکمه، نشانی ایمیل شما تأیید و حساب کاربری‌تان فعال می‌شود. " +
+                      "سپس می‌توانید وارد سامانه شوید و رویدادهای دانشگاهی را مشاهده کرده و " +
+                      "در رویدادهای موردعلاقهٔ خود ثبت‌نام کنید.</p>" +
+                      "<p>اگر شما در این سامانه ثبت‌نام نکرده‌اید، این ایمیل را نادیده بگیرید.</p>" +
+                      "<p>با احترام،<br>تیم Campus Events</p>")
         }.ToMessageBody();
 
         await SendEmailAsync(email, confirmation.Email, cancellationToken);
+    }
+
+    public async Task SendAccountReactivationAsync(
+        AccountReactivationMessage message,
+        CancellationToken cancellationToken)
+    {
+        var link = BuildAccountReactivationUrl(
+            frontendOptions.Value.BaseUrl,
+            message);
+        var safeFirstName = HtmlEncoder.Default.Encode(message.FirstName);
+        var safeLink = HtmlEncoder.Default.Encode(link);
+        var email = new MimeMessage
+        {
+            Subject = "فعال‌سازی دوبارهٔ حساب Campus Events",
+            Body = new BodyBuilder
+            {
+                TextBody =
+                    $"سلام {message.FirstName} عزیز،\n\n" +
+                    "برای فعال‌سازی دوبارهٔ حساب خود، پیوند زیر را باز کنید:\n" +
+                    $"{link}\n\n" +
+                    "اگر شما این درخواست را نداده‌اید، این پیام را نادیده بگیرید.\n\n" +
+                    "با احترام،\nتیم Campus Events",
+                HtmlBody = BuildHtmlEmail(
+                    "<h2>فعال‌سازی دوبارهٔ حساب</h2>" +
+                    $"<p>سلام {safeFirstName} عزیز،</p>" +
+                    "<p>برای فعال‌سازی دوبارهٔ حساب خود، روی دکمهٔ زیر کلیک کنید:</p>" +
+                    "<p class=\"button-wrap\">" +
+                    $"<a class=\"button\" href=\"{safeLink}\">فعال‌سازی دوبارهٔ حساب</a>" +
+                    "</p>" +
+                    "<p>اگر شما این درخواست را نداده‌اید، این پیام را نادیده بگیرید.</p>" +
+                    "<p>با احترام،<br>تیم Campus Events</p>")
+            }.ToMessageBody()
+        };
+
+        await SendEmailAsync(email, message.Email, cancellationToken);
     }
 
     public async Task SendPasswordResetCodeAsync(
@@ -321,7 +380,8 @@ public sealed class GmailEmailSender(
 
     private static string BuildConfirmationUrl(
         string? frontendBaseUrl,
-        EmailConfirmationMessage confirmation)
+        EmailConfirmationMessage confirmation,
+        string? newEmail)
     {
         if (string.IsNullOrWhiteSpace(frontendBaseUrl) ||
             !Uri.TryCreate(
@@ -339,9 +399,36 @@ public sealed class GmailEmailSender(
         {
             Query =
                 $"userId={Uri.EscapeDataString(confirmation.UserId)}" +
-                $"&token={Uri.EscapeDataString(confirmation.ConfirmationToken)}"
+                $"&token={Uri.EscapeDataString(confirmation.ConfirmationToken)}" +
+                (newEmail is null
+                    ? string.Empty
+                    : $"&newEmail={Uri.EscapeDataString(newEmail)}")
         };
 
+        return uriBuilder.Uri.AbsoluteUri;
+    }
+
+    private static string BuildAccountReactivationUrl(
+        string? frontendBaseUrl,
+        AccountReactivationMessage message)
+    {
+        if (string.IsNullOrWhiteSpace(frontendBaseUrl) ||
+            !Uri.TryCreate(
+                frontendBaseUrl.TrimEnd('/') + "/",
+                UriKind.Absolute,
+                out var frontendUri) ||
+            (frontendUri.Scheme != Uri.UriSchemeHttp &&
+             frontendUri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new EmailDeliveryException();
+        }
+
+        var uriBuilder = new UriBuilder(new Uri(frontendUri, "reactivate-account"))
+        {
+            Query =
+                $"userId={Uri.EscapeDataString(message.UserId)}" +
+                $"&token={Uri.EscapeDataString(message.Token)}"
+        };
         return uriBuilder.Uri.AbsoluteUri;
     }
 }

@@ -1,3 +1,4 @@
+using CampusEvents.Api.OpenApi;
 using CampusEvents.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,7 +31,11 @@ builder.Services.AddCors(options =>
         }
     }));
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<JwtBearerOpenApiTransformer>();
+    options.AddOperationTransformer<JwtBearerOpenApiTransformer>();
+});
 builder.Services.Configure<ApiBehaviorOptions>(options =>
     options.InvalidModelStateResponseFactory = context =>
     {

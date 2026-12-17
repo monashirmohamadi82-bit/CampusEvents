@@ -1,4 +1,6 @@
 @CampusEvents.Api_HostAddress = http://localhost:5290
+@accessToken = replace-with-access-token
+@userId = replace-with-user-id
 
 GET {{CampusEvents.Api_HostAddress}}/weatherforecast/
 Accept: application/json
@@ -47,6 +49,21 @@ Content-Type: application/json
   "firstName": "Ava",
   "lastName": "Student",
   "email": "ava@example.test",
+  "password": "CampusEvents-Test1!",
+  "studentNumber": "123456",
+  "fieldOfStudy": "Computer Science",
+  "studyLevel": "Bachelor",
+  "specialization": "Artificial Intelligence"
+}
+
+###
+
+### Log in with a student number (students) or email (organizers/admins)
+POST {{CampusEvents.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "123456",
   "password": "CampusEvents-Test1!"
 }
 
@@ -59,6 +76,96 @@ Content-Type: application/json
 {
   "userId": "replace-with-user-id",
   "token": "replace-with-identity-token"
+}
+
+###
+
+### Confirm a changed email (replace all values with those from the received link)
+POST {{CampusEvents.Api_HostAddress}}/api/auth/confirm-email
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "newEmail": "new-address@example.test",
+  "token": "replace-with-change-email-token"
+}
+
+###
+
+### Get the signed-in user's profile
+GET {{CampusEvents.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
+### Update the signed-in user's profile or request an email change
+PUT {{CampusEvents.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Ava",
+  "lastName": "Student",
+  "email": "new-address@example.test",
+  "studentNumber": "123456",
+  "fieldOfStudy": "Computer Science",
+  "studyLevel": "Bachelor",
+  "specialization": "Artificial Intelligence"
+}
+
+###
+
+### Admin: update a user's name and family name only
+PUT {{CampusEvents.Api_HostAddress}}/api/admin/users/{{userId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Ava",
+  "lastName": "Updated",
+  "studentNumber": "123456",
+  "fieldOfStudy": "Computer Science",
+  "studyLevel": "Bachelor",
+  "specialization": "Artificial Intelligence"
+}
+
+###
+
+### Deactivate the signed-in student's account
+POST {{CampusEvents.Api_HostAddress}}/api/users/me/deactivate
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Request an account reactivation link
+POST {{CampusEvents.Api_HostAddress}}/api/auth/request-account-reactivation
+Content-Type: application/json
+
+{
+  "email": "ava@example.test"
+}
+
+###
+
+### Reactivate an account using the email token
+POST {{CampusEvents.Api_HostAddress}}/api/auth/reactivate-account
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "token": "replace-with-email-token"
+}
+
+###
+
+### Admin: activate or deactivate an account
+PUT {{CampusEvents.Api_HostAddress}}/api/admin/users/{{userId}}/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
 }
 
 ###

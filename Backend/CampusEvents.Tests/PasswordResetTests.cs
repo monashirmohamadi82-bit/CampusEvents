@@ -220,7 +220,7 @@ public sealed class PasswordResetTests
         await using var database = await PasswordResetTestDatabase.CreateAsync();
         var user = await database.CreateUserAsync();
         var session = await database.AuthenticationService.LoginAsync(
-            new LoginRequest("ava@example.edu", "Old-Password1!"),
+            new LoginRequest(user.StudentNumber!, "Old-Password1!"),
             CancellationToken.None);
         await database.RequestCodeAsync();
         var code = Assert.Single(database.EmailSender.Messages).Code;
@@ -367,7 +367,10 @@ public sealed class PasswordResetTests
                 Email = "ava@example.edu",
                 UserName = "ava@example.edu",
                 EmailConfirmed = true,
-                Role = UserRole.Student
+                Role = UserRole.Student,
+                StudentNumber = $"S{Guid.NewGuid():N}",
+                FieldOfStudy = "Computer Science",
+                StudyLevel = StudyLevel.Bachelor
             };
             var result = await UserManager.CreateAsync(user, "Old-Password1!");
             Assert.True(result.Succeeded);
@@ -402,6 +405,11 @@ public sealed class PasswordResetTests
 
         public Task SendEmailConfirmationAsync(
             EmailConfirmationMessage message,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task SendAccountReactivationAsync(
+            AccountReactivationMessage message,
             CancellationToken cancellationToken) =>
             Task.CompletedTask;
 

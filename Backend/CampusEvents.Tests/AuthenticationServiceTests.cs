@@ -2,12 +2,14 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Cryptography;
 using CampusEvents.Application.Authentication;
 using CampusEvents.Application.Authentication.DTOs;
+using CampusEvents.Application.Users;
 using CampusEvents.Application.Users.DTOs;
 using CampusEvents.Domain.Enums;
 using CampusEvents.Infrastructure.Authentication;
 using CampusEvents.Infrastructure.Email;
 using CampusEvents.Infrastructure.Identity;
 using CampusEvents.Infrastructure.Persistence;
+using CampusEvents.Infrastructure.Users;
 using CampusEvents.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -94,7 +96,7 @@ public sealed class AuthenticationServiceTests
             UserName = "ava@example.edu",
             FirstName = "Ava",
             LastName = "Student",
-            Role = UserRole.Student,
+            Role = UserRole.Organizer,
             EmailConfirmed = false
         };
         var userManager = new StubUserManager
@@ -131,7 +133,7 @@ public sealed class AuthenticationServiceTests
             UserName = "ava@example.edu",
             FirstName = "Ava",
             LastName = "Student",
-            Role = UserRole.Student,
+            Role = UserRole.Organizer,
             EmailConfirmed = true
         };
         var userManager = new StubUserManager
@@ -174,9 +176,9 @@ public sealed class AuthenticationServiceTests
             JwtRegisteredClaimNames.Sub)?.Value);
         Assert.Equal("ava@example.edu", token.Claims.Single(
             claim => claim.Type == JwtRegisteredClaimNames.Email).Value);
-        Assert.Equal("Student", token.Claims.Single(
+        Assert.Equal("Organizer", token.Claims.Single(
             claim => claim.Type == "role").Value);
-        Assert.Equal(UserRole.Student, session.User.Role);
+        Assert.Equal(UserRole.Organizer, session.User.Role);
         Assert.True(session.AccessTokenExpiresAtUtc > DateTimeOffset.UtcNow);
         Assert.True(session.RefreshTokenExpiresAtUtc > DateTimeOffset.UtcNow);
         Assert.Single(userManager.StoredAuthenticationTokens);
@@ -198,7 +200,7 @@ public sealed class AuthenticationServiceTests
                 UserName = "ava@example.edu",
                 FirstName = "Ava",
                 LastName = "Student",
-                Role = UserRole.Student,
+                Role = UserRole.Organizer,
                 EmailConfirmed = true
             }
         };
@@ -224,7 +226,7 @@ public sealed class AuthenticationServiceTests
                 UserName = "ava@example.edu",
                 FirstName = "Ava",
                 LastName = "Student",
-                Role = UserRole.Student,
+                Role = UserRole.Organizer,
                 EmailConfirmed = true
             },
             PasswordMatches = false
@@ -325,6 +327,8 @@ public sealed class AuthenticationServiceTests
 
         Assert.IsType<AuthenticationService>(
             scope.ServiceProvider.GetRequiredService<IAuthenticationService>());
+        Assert.IsType<UserManagementService>(
+            scope.ServiceProvider.GetRequiredService<IUserManagementService>());
         Assert.IsType<UserManager<ApplicationUser>>(
             scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
         Assert.IsType<DataProtectorTokenProvider<ApplicationUser>>(
@@ -367,7 +371,7 @@ public sealed class AuthenticationServiceTests
                 UserName = "ava@example.edu",
                 FirstName = "Ava",
                 LastName = "Student",
-                Role = UserRole.Student,
+                Role = UserRole.Organizer,
                 EmailConfirmed = true
             },
             UserById = new ApplicationUser
@@ -377,7 +381,7 @@ public sealed class AuthenticationServiceTests
                 UserName = "ava@example.edu",
                 FirstName = "Ava",
                 LastName = "Student",
-                Role = UserRole.Student,
+                Role = UserRole.Organizer,
                 EmailConfirmed = true
             },
             PasswordMatches = true
@@ -389,7 +393,10 @@ public sealed class AuthenticationServiceTests
             FirstName = "Ava",
             LastName = "Student",
             Email = "ava@example.edu",
-            Password = "Correct-Horse1!"
+            Password = "Correct-Horse1!",
+            StudentNumber = "123456",
+            FieldOfStudy = "Computer Science",
+            StudyLevel = StudyLevel.Bachelor
         };
 
     private sealed class RecordingEmailSender : IEmailSender
@@ -414,6 +421,11 @@ public sealed class AuthenticationServiceTests
 
             return Task.CompletedTask;
         }
+
+        public Task SendAccountReactivationAsync(
+            AccountReactivationMessage message,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
 
         public Task SendPasswordResetCodeAsync(
             PasswordResetCodeMessage message,

@@ -27,7 +27,7 @@ public sealed class AuthControllerTests
                 refreshToken,
                 DateTimeOffset.UtcNow.AddMinutes(15),
                 DateTimeOffset.UtcNow.AddDays(14),
-                new UserDto("user-id", "ava@example.edu", UserRole.Student)));
+                new UserDto("user-id", "ava@example.edu", UserRole.Organizer)));
         var controller = CreateController(service);
 
         var action = await controller.Login(
@@ -78,29 +78,28 @@ public sealed class AuthControllerTests
         var problem = Assert.IsType<ProblemDetails>(response.Value);
         Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
         Assert.Contains("ورود", problem.Title);
-        Assert.Contains("ایمیل", problem.Detail);
+        Assert.Contains("شماره دانشجویی", problem.Detail);
     }
 
     [Fact]
     public void LoginRequest_ValidCredentialsPassMvcValidation()
     {
         var result = ValidateLoginRequest(
-            new LoginRequest("ava@example.edu", "correct-password"));
+            new LoginRequest("123456", "correct-password"));
 
         Assert.True(result.IsValid);
         Assert.Empty(result.Errors);
     }
 
     [Theory]
-    [InlineData("", "correct-password", "وارد کردن ایمیل الزامی است.")]
-    [InlineData("invalid-email", "correct-password", "ایمیل واردشده معتبر نیست.")]
-    [InlineData("ava@example.edu", "", "وارد کردن گذرواژه الزامی است.")]
+    [InlineData("", "correct-password", "وارد کردن ایمیل یا شماره دانشجویی الزامی است.")]
+    [InlineData("123456", "", "وارد کردن گذرواژه الزامی است.")]
     public void LoginRequest_InvalidCredentialsReturnValidationErrors(
-        string email,
+        string identifier,
         string password,
         string expectedError)
     {
-        var result = ValidateLoginRequest(new LoginRequest(email, password));
+        var result = ValidateLoginRequest(new LoginRequest(identifier, password));
 
         Assert.False(result.IsValid);
         Assert.Contains(expectedError, result.Errors);
@@ -184,6 +183,26 @@ public sealed class AuthControllerTests
         Assert.IsType<NoContentResult>(result);
     }
 
+    [Fact]
+    public async Task ConfirmEmail_ForwardsNewEmailToIdentityChangeConfirmation()
+    {
+        var service = new StubAuthenticationService();
+        var controller = CreateController(service);
+
+        var result = await controller.ConfirmEmail(
+            new ConfirmEmailRequest
+            {
+                UserId = "user-id",
+                NewEmail = "new@example.edu",
+                Token = "identity-change-token"
+            },
+            CancellationToken.None);
+
+        Assert.IsType<NoContentResult>(result);
+        Assert.Equal(1, service.EmailChangeConfirmationCallCount);
+        Assert.Equal("new@example.edu", service.ConfirmedNewEmail);
+    }
+
     private static LoginValidationResult ValidateLoginRequest(LoginRequest request)
     {
         using var services = new ServiceCollection()
@@ -249,6 +268,10 @@ public sealed class AuthControllerTests
 
         public VerifyResetCodeResponse? ResetCodeResponse { get; init; }
 
+        public int EmailChangeConfirmationCallCount { get; private set; }
+
+        public string? ConfirmedNewEmail { get; private set; }
+
         public Task<UserDto> RegisterStudentAsync(
             RegisterStudentRequest request,
             CancellationToken cancellationToken) =>
@@ -259,6 +282,28 @@ public sealed class AuthControllerTests
             string token,
             CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task ConfirmEmailChangeAsync(
+            string userId,
+            string newEmail,
+            string token,
+            CancellationToken cancellationToken)
+        {
+            EmailChangeConfirmationCallCount++;
+            ConfirmedNewEmail = newEmail;
+            return Task.CompletedTask;
+        }
+
+        public Task RequestAccountReactivationAsync(
+            RequestAccountReactivationRequest request,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task ReactivateAccountAsync(
+            string userId,
+            string token,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
 
         public Task<AuthenticationSessionDto> LoginAsync(
             LoginRequest request,

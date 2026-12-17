@@ -4,4 +4,5 @@ public sealed record EmailConfirmationMessage(
     string UserId,
     string Email,
     string FirstName,
-    string ConfirmationToken);
+    string ConfirmationToken,
+    string? NewEmail = null);

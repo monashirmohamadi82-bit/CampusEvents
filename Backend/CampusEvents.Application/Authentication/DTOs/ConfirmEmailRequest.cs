@@ -10,4 +10,8 @@ public sealed record ConfirmEmailRequest
 
     [Required, StringLength(4096)]
     public required string Token { get; init; }
+
+    [EmailAddress(ErrorMessage = "ایمیل واردشده معتبر نیست.")]
+    [StringLength(256, ErrorMessage = "ایمیل نمی‌تواند بیشتر از ۲۵۶ نویسه باشد.")]
+    public string? NewEmail { get; init; }
 }

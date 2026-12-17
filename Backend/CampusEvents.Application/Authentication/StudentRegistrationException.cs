@@ -3,6 +3,7 @@ namespace CampusEvents.Application.Authentication;
 public enum StudentRegistrationFailure
 {
     EmailAlreadyInUse,
+    StudentNumberAlreadyInUse,
     ValidationFailed,
     PersistenceFailure
 }

@@ -12,4 +12,18 @@ public sealed class ApplicationUser : IdentityUser
     public UserRole Role { get; set; }
 
     public DateTimeOffset? WelcomeEmailAttemptedAtUtc { get; set; }
+
+    public string? StudentNumber { get; set; }
+
+    public string? FieldOfStudy { get; set; }
+
+    public StudyLevel? StudyLevel { get; set; }
+
+    public string? Specialization { get; set; }
+
+    public AccountStatus AccountStatus { get; set; } = AccountStatus.Active;
+
+    public AccountDeactivationReason? DeactivationReason { get; set; }
+
+    public DateTimeOffset? AccountReactivationRequestedAtUtc { get; set; }
 }

@@ -26,6 +26,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options)
             new Claim(JwtRegisteredClaimNames.Sub, user.Id),
             new Claim(JwtRegisteredClaimNames.Email, user.Email!),
             new Claim("role", user.Role.ToString()),
+            new Claim("sst", user.SecurityStamp ?? string.Empty),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };
         var token = new JwtSecurityToken(

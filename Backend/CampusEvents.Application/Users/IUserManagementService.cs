@@ -15,4 +15,8 @@ public interface IUserManagementService
 
     Task<IReadOnlyList<UserDto>> GetUsersAsync(
         CancellationToken cancellationToken);
+
+    Task<UserDetailsDto?> GetUserByIdAsync(
+        string userId,
+        CancellationToken cancellationToken);
 }

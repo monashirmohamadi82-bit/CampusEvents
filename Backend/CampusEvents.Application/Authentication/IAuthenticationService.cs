@@ -14,6 +14,21 @@ public interface IAuthenticationService
         string token,
         CancellationToken cancellationToken);
 
+    Task ConfirmEmailChangeAsync(
+        string userId,
+        string newEmail,
+        string token,
+        CancellationToken cancellationToken);
+
+    Task RequestAccountReactivationAsync(
+        RequestAccountReactivationRequest request,
+        CancellationToken cancellationToken);
+
+    Task ReactivateAccountAsync(
+        string userId,
+        string token,
+        CancellationToken cancellationToken);
+
     Task<AuthenticationSessionDto> LoginAsync(
         LoginRequest request,
         CancellationToken cancellationToken);

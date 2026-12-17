@@ -43,6 +43,17 @@ public sealed class AuthController(IAuthenticationService authenticationService)
             });
         }
         catch (StudentRegistrationException exception)
+            when (exception.Failure ==
+                  StudentRegistrationFailure.StudentNumberAlreadyInUse)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "ثبت‌نام انجام نشد.",
+                Detail = "این شماره دانشجویی قبلاً برای یک حساب کاربری ثبت شده است. برای دسترسی دوباره، فرایند فعال‌سازی همان حساب را دنبال کنید."
+            });
+        }
+        catch (StudentRegistrationException exception)
             when (exception.Failure == StudentRegistrationFailure.ValidationFailed)
         {
             return BadRequest(new ValidationProblemDetails(
@@ -96,7 +107,7 @@ public sealed class AuthController(IAuthenticationService authenticationService)
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = "اطلاعات ورود معتبر نیست.",
-                Detail = "لطفاً ایمیل و گذرواژه را بررسی کنید."
+                Detail = "لطفاً ایمیل یا شماره دانشجویی و گذرواژه را بررسی کنید."
             });
         }
         catch (InvalidCredentialsException)
@@ -169,10 +180,21 @@ public sealed class AuthController(IAuthenticationService authenticationService)
     {
         try
         {
-            await authenticationService.ConfirmEmailAsync(
-                request.UserId,
-                request.Token,
-                cancellationToken);
+            if (request.NewEmail is null)
+            {
+                await authenticationService.ConfirmEmailAsync(
+                    request.UserId,
+                    request.Token,
+                    cancellationToken);
+            }
+            else
+            {
+                await authenticationService.ConfirmEmailChangeAsync(
+                    request.UserId,
+                    request.NewEmail,
+                    request.Token,
+                    cancellationToken);
+            }
 
             return NoContent();
         }
@@ -183,6 +205,50 @@ public sealed class AuthController(IAuthenticationService authenticationService)
                 Status = StatusCodes.Status400BadRequest,
                 Title = "تأیید ایمیل انجام نشد.",
                 Detail = "پیوند تأیید نامعتبر، منقضی‌شده یا قبلاً استفاده‌شده است."
+            });
+        }
+    }
+
+    /// <summary>درخواست پیوند فعال‌سازی دوبارهٔ حساب بدون افشای وجود حساب.</summary>
+    [HttpPost("request-account-reactivation")]
+    [ProducesResponseType<AccountReactivationRequestResponse>(
+        StatusCodes.Status202Accepted)]
+    public async Task<ActionResult<AccountReactivationRequestResponse>>
+        RequestAccountReactivation(
+            RequestAccountReactivationRequest request,
+            CancellationToken cancellationToken)
+    {
+        await authenticationService.RequestAccountReactivationAsync(
+            request,
+            cancellationToken);
+
+        return Accepted(new AccountReactivationRequestResponse(
+            "اگر حساب غیرفعال‌شده با این نشانی ایمیل وجود داشته باشد، پیوند فعال‌سازی دوباره ارسال خواهد شد."));
+    }
+
+    /// <summary>فعال‌سازی دوبارهٔ حساب با توکن یک‌بارمصرف ایمیلی.</summary>
+    [HttpPost("reactivate-account")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ReactivateAccount(
+        ReactivateAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await authenticationService.ReactivateAccountAsync(
+                request.UserId,
+                request.Token,
+                cancellationToken);
+            return NoContent();
+        }
+        catch (InvalidAccountReactivationException)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "فعال‌سازی دوباره انجام نشد.",
+                Detail = "پیوند فعال‌سازی نامعتبر، منقضی یا غیرقابل استفاده است."
             });
         }
     }

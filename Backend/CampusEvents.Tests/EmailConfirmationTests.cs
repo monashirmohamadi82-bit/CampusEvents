@@ -31,7 +31,10 @@ public sealed class EmailConfirmationTests
                 FirstName = "Ava",
                 LastName = "Student",
                 Email = "ava@example.edu",
-                Password = "Correct-Horse1!"
+                Password = "Correct-Horse1!",
+                StudentNumber = "123456",
+                FieldOfStudy = "Computer Science",
+                StudyLevel = StudyLevel.Bachelor
             },
             CancellationToken.None);
 
@@ -242,6 +245,11 @@ public sealed class EmailConfirmationTests
             ConfirmationMessages.Enqueue(message);
             return Task.CompletedTask;
         }
+
+        public Task SendAccountReactivationAsync(
+            AccountReactivationMessage message,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
 
         public Task SendPasswordResetCodeAsync(
             PasswordResetCodeMessage message,

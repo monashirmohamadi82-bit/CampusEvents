@@ -1,10 +1,12 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using CampusEvents.Application.Authentication;
+using CampusEvents.Application.Users;
 using CampusEvents.Infrastructure.Authentication;
 using CampusEvents.Infrastructure.Email;
 using CampusEvents.Infrastructure.Identity;
 using CampusEvents.Infrastructure.Persistence;
+using CampusEvents.Infrastructure.Users;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -58,6 +60,7 @@ public static class DependencyInjection
                     : null;
 
                 options.MapInboundClaims = false;
+                options.EventsType = typeof(JwtAccountValidationEvents);
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuerSigningKey = true,
@@ -74,6 +77,7 @@ public static class DependencyInjection
                     ValidAlgorithms = [SecurityAlgorithms.HmacSha256]
                 };
             });
+        services.AddScoped<JwtAccountValidationEvents>();
         services.AddAuthorization();
 
         services.AddIdentityCore<ApplicationUser>(options =>
@@ -91,6 +95,9 @@ public static class DependencyInjection
 
         services.AddScoped<IEmailSender, GmailEmailSender>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<IUserManagementService, UserManagementService>();
+        services.AddScoped<IUserProfileService, UserProfileService>();
+        services.AddScoped<IAccountStatusService, AccountStatusService>();
         services.AddScoped<JwtTokenService>();
 
         return services;

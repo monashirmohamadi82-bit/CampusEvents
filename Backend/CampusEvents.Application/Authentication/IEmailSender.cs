@@ -11,6 +11,11 @@ public interface IEmailSender
         EmailConfirmationMessage message,
         CancellationToken cancellationToken);
 
+    /// <remarks>The reactivation token must not be written to logs.</remarks>
+    Task SendAccountReactivationAsync(
+        AccountReactivationMessage message,
+        CancellationToken cancellationToken);
+
     /// <remarks>
     /// Implementations should throw <see cref="EmailDeliveryException"/> for delivery failures
     /// and must not log the password-reset code.
