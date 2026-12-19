@@ -1,9 +1,11 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using CampusEvents.Application.Authentication;
+using CampusEvents.Application.Events;
 using CampusEvents.Application.Users;
 using CampusEvents.Infrastructure.Authentication;
 using CampusEvents.Infrastructure.Email;
+using CampusEvents.Infrastructure.Events;
 using CampusEvents.Infrastructure.Identity;
 using CampusEvents.Infrastructure.Persistence;
 using CampusEvents.Infrastructure.Users;
@@ -95,6 +97,8 @@ public static class DependencyInjection
 
         services.AddScoped<IEmailSender, GmailEmailSender>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
+        services.AddScoped<IEventManagementService, EventManagementService>();
+        services.AddScoped<IEventRegistrationService, EventRegistrationService>();
         services.AddScoped<IUserManagementService, UserManagementService>();
         services.AddScoped<IUserProfileService, UserProfileService>();
         services.AddScoped<IAccountStatusService, AccountStatusService>();

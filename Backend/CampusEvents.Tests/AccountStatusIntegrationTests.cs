@@ -77,6 +77,7 @@ public sealed class AccountStatusIntegrationTests
             EndsAt = DateTimeOffset.UtcNow.AddDays(1).AddHours(1),
             Location = "Campus",
             Capacity = 20,
+            CreatedByUserId = organizer.Id,
             OrganizerId = organizer.Id,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow

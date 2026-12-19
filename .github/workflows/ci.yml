@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend build and tests
+    runs-on: windows-2022
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Start SQL Server LocalDB
+        shell: pwsh
+        run: |
+          $instance = sqllocaldb info MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) {
+            throw "SQL Server LocalDB instance MSSQLLocalDB is not available on this runner."
+          }
+
+          if ($instance -notmatch "State:\s+Running") {
+            sqllocaldb start MSSQLLocalDB
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not start SQL Server LocalDB instance MSSQLLocalDB."
+            }
+          }
+
+      - name: Restore solution
+        run: dotnet restore CampusEvents.sln
+
+      - name: Build solution
+        run: dotnet build CampusEvents.sln --configuration Release --no-restore
+
+      - name: Run all tests
+        run: dotnet test CampusEvents.sln --configuration Release --no-build --no-restore
+
+  frontend:
+    name: Frontend build and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: Frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: Frontend
+        run: npm run build
+
+      - name: Lint frontend
+        working-directory: Frontend
+        run: npm run lint

@@ -20,6 +20,8 @@ public sealed class Event
 
     public int Capacity { get; set; }
 
+    public required string CreatedByUserId { get; set; }
+
     public required string OrganizerId { get; set; }
 
     public bool IsCancelled { get; set; }

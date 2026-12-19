@@ -1,6 +1,8 @@
 @CampusEvents.Api_HostAddress = http://localhost:5290
 @accessToken = replace-with-access-token
 @userId = replace-with-user-id
+@eventId = replace-with-event-id
+@eventRowVersion = replace-with-base64-row-version
 
 GET {{CampusEvents.Api_HostAddress}}/weatherforecast/
 Accept: application/json
@@ -167,5 +169,98 @@ Content-Type: application/json
 {
   "isActive": false
 }
+
+###
+
+### Create an event (the signed-in Organizer or Admin becomes its initial owner)
+POST {{CampusEvents.Api_HostAddress}}/api/events
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "title": "کارگاه نمونه",
+  "description": "توضیحات رویداد",
+  "category": 0,
+  "startsAt": "2027-01-20T09:00:00+03:30",
+  "endsAt": "2027-01-20T12:00:00+03:30",
+  "location": "دانشگاه کردستان",
+  "capacity": 40,
+  "coverImageKey": null
+}
+
+###
+
+### List events managed by the signed-in user
+GET {{CampusEvents.Api_HostAddress}}/api/events
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
+### Get event details (response includes the current rowVersion)
+GET {{CampusEvents.Api_HostAddress}}/api/events/{{eventId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
+### Update an event using the rowVersion returned by the API
+PUT {{CampusEvents.Api_HostAddress}}/api/events/{{eventId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "title": "کارگاه نمونه ویرایش‌شده",
+  "description": "توضیحات به‌روزشده",
+  "category": 0,
+  "startsAt": "2027-01-20T09:00:00+03:30",
+  "endsAt": "2027-01-20T12:00:00+03:30",
+  "location": "دانشگاه کردستان",
+  "capacity": 40,
+  "coverImageKey": null,
+  "rowVersion": "{{eventRowVersion}}"
+}
+
+###
+
+### Cancel an event without deleting it or its registrations
+POST {{CampusEvents.Api_HostAddress}}/api/events/{{eventId}}/cancel
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "rowVersion": "{{eventRowVersion}}"
+}
+
+###
+
+### Admin only: reassign the event to an active Organizer
+PUT {{CampusEvents.Api_HostAddress}}/api/events/{{eventId}}/organizer
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "organizerId": "replace-with-organizer-user-id",
+  "rowVersion": "{{eventRowVersion}}"
+}
+
+###
+
+### Register as the signed-in Student (a full event adds the Student to its waitlist)
+POST {{CampusEvents.Api_HostAddress}}/api/events/{{eventId}}/registrations
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Get the signed-in Student's registration status for an event
+GET {{CampusEvents.Api_HostAddress}}/api/events/{{eventId}}/registrations/me
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+###
+
+### Cancel the signed-in Student's registration
+DELETE {{CampusEvents.Api_HostAddress}}/api/events/{{eventId}}/registrations/me
+Authorization: Bearer {{accessToken}}
 
 ###

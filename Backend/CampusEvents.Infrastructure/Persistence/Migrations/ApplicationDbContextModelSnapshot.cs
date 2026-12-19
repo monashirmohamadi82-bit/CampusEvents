@@ -41,6 +41,11 @@ namespace CampusEvents.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(4000)
@@ -80,6 +85,8 @@ namespace CampusEvents.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("OrganizerId");
 
@@ -373,6 +380,12 @@ namespace CampusEvents.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("CampusEvents.Domain.Entities.Event", b =>
                 {
+                    b.HasOne("CampusEvents.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("CampusEvents.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("OrganizerId")

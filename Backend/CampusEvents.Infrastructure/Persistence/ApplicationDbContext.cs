@@ -177,6 +177,10 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.Property(eventEntity => eventEntity.Capacity)
                 .IsRequired();
 
+            entity.Property(eventEntity => eventEntity.CreatedByUserId)
+                .HasMaxLength(450)
+                .IsRequired();
+
             entity.Property(eventEntity => eventEntity.OrganizerId)
                 .HasMaxLength(450)
                 .IsRequired();
@@ -236,6 +240,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             .HasMany<Registration>()
             .WithOne()
             .HasForeignKey(registration => registration.EventId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Event>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(eventEntity => eventEntity.CreatedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Event>()
