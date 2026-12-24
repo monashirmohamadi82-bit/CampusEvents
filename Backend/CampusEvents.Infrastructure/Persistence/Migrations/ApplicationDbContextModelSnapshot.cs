@@ -263,6 +263,72 @@ namespace CampusEvents.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CampusEvents.Infrastructure.Persistence.EmailNotification", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DeduplicationKey")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset?>("LockedUntilUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("NextAttemptAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("SentAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeduplicationKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_EmailNotifications_DeduplicationKey");
+
+                    b.HasIndex("Status", "NextAttemptAtUtc")
+                        .HasDatabaseName("IX_EmailNotifications_Status_NextAttemptAtUtc");
+
+                    b.ToTable("EmailNotifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmailNotifications_AttemptCount_NonNegative", "[AttemptCount] >= 0");
+
+                            t.HasCheckConstraint("CK_EmailNotifications_Status_Valid", "[Status] IN (0, 1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_EmailNotifications_Type_Valid", "[Type] IN (1, 2, 3, 4)");
+                        });
+                });
+
             modelBuilder.Entity("CampusEvents.Infrastructure.Persistence.PasswordResetChallenge", b =>
                 {
                     b.Property<string>("UserId")

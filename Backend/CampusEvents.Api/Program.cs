@@ -53,6 +53,10 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
         });
     });
 
+builder.Services.AddSingleton<
+    Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler,
+    CampusEvents.Api.Authorization.CustomAuthorizationMiddlewareResultHandler>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

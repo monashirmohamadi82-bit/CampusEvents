@@ -16,6 +16,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<PasswordResetChallenge> PasswordResetChallenges =>
         Set<PasswordResetChallenge>();
 
+    public DbSet<EmailNotification> EmailNotifications =>
+        Set<EmailNotification>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -228,14 +231,73 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .IsRequired(false);
 
             entity.HasIndex(registration => new
-                {
-                    registration.EventId,
-                    registration.UserId
-                })
+            {
+                registration.EventId,
+                registration.UserId
+            })
                 .IsUnique()
                 .HasDatabaseName("IX_Registrations_EventId_UserId");
         });
 
+        modelBuilder.Entity<EmailNotification>(entity =>
+ {
+     entity.ToTable("EmailNotifications", table =>
+     {
+         table.HasCheckConstraint(
+             "CK_EmailNotifications_Type_Valid",
+             "[Type] IN (1, 2, 3, 4)");
+
+         table.HasCheckConstraint(
+             "CK_EmailNotifications_Status_Valid",
+             "[Status] IN (0, 1, 2, 3)");
+
+         table.HasCheckConstraint(
+             "CK_EmailNotifications_AttemptCount_NonNegative",
+             "[AttemptCount] >= 0");
+     });
+
+     entity.HasKey(notification => notification.Id);
+
+     entity.Property(notification => notification.Type)
+         .IsRequired();
+
+     entity.Property(notification => notification.RecipientEmail)
+         .HasMaxLength(256)
+         .IsRequired();
+
+     entity.Property(notification => notification.Payload)
+         .IsRequired();
+
+     entity.Property(notification => notification.Status)
+         .IsRequired();
+
+     entity.Property(notification => notification.AttemptCount)
+         .IsRequired();
+
+     entity.Property(notification => notification.NextAttemptAtUtc)
+         .IsRequired();
+
+     entity.Property(notification => notification.CreatedAtUtc)
+         .IsRequired();
+
+     entity.Property(notification => notification.LastError)
+         .HasMaxLength(2000);
+
+     entity.Property(notification => notification.DeduplicationKey)
+         .HasMaxLength(450)
+         .IsRequired();
+
+     entity.HasIndex(notification => notification.DeduplicationKey)
+         .IsUnique()
+         .HasDatabaseName("IX_EmailNotifications_DeduplicationKey");
+
+     entity.HasIndex(notification => new
+     {
+         notification.Status,
+         notification.NextAttemptAtUtc
+     })
+         .HasDatabaseName("IX_EmailNotifications_Status_NextAttemptAtUtc");
+ });
         modelBuilder.Entity<Event>()
             .HasMany<Registration>()
             .WithOne()

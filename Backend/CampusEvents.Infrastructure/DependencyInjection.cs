@@ -103,6 +103,8 @@ public static class DependencyInjection
         services.AddScoped<IUserProfileService, UserProfileService>();
         services.AddScoped<IAccountStatusService, AccountStatusService>();
         services.AddScoped<JwtTokenService>();
+        services.AddScoped<IEmailNotificationOutbox, EmailNotificationOutbox>();
+        services.AddScoped<IEventNotificationSender, GmailEventNotificationSender>();
 
         return services;
     }

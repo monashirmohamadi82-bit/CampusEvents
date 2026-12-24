@@ -20,6 +20,7 @@ public sealed class EventsController(
     [AllowAnonymous]
     [ProducesResponseType<IReadOnlyList<EventListItemDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [Tags("Events")]
     public async Task<ActionResult<IReadOnlyList<EventListItemDto>>> GetEvents(
         [FromQuery] string? title,
         [FromQuery] EventCategory? category,
@@ -45,6 +46,7 @@ public sealed class EventsController(
     [ProducesResponseType<IReadOnlyList<ManagedEventDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [Tags("Events")]
     public async Task<ActionResult<IReadOnlyList<ManagedEventDto>>> GetManagedEvents(
         [FromQuery] string? organizerId,
         CancellationToken cancellationToken)
@@ -75,6 +77,7 @@ public sealed class EventsController(
     [AllowAnonymous]
     [ProducesResponseType<EventDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [Tags("Events")]
     public async Task<ActionResult<EventDetailsDto>> GetEvent(
         Guid eventId,
         CancellationToken cancellationToken)
@@ -94,6 +97,7 @@ public sealed class EventsController(
     [Authorize(Roles = nameof(UserRole.Student))]
     [ProducesResponseType<EventRegistrationDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [Tags("Event Registrations")]
     public async Task<ActionResult<EventRegistrationDto>> GetMyRegistration(
         Guid eventId,
         CancellationToken cancellationToken)
@@ -118,6 +122,7 @@ public sealed class EventsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [Tags("Event Registrations")]
     public async Task<ActionResult<EventParticipantsDto>> GetEventParticipants(
         Guid eventId,
         CancellationToken cancellationToken)
@@ -149,6 +154,7 @@ public sealed class EventsController(
     [ProducesResponseType<EventRegistrationDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [Tags("Event Registrations")]
     public async Task<ActionResult<EventRegistrationDto>> RegisterForEvent(
         Guid eventId,
         CancellationToken cancellationToken)
@@ -179,6 +185,7 @@ public sealed class EventsController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [Tags("Event Registrations")]
     public async Task<IActionResult> CancelMyRegistration(
         Guid eventId,
         CancellationToken cancellationToken)
@@ -208,6 +215,7 @@ public sealed class EventsController(
     [Authorize(Roles = "Organizer,Admin")]
     [ProducesResponseType<EventDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [Tags("Events")]
     public async Task<ActionResult<EventDto>> CreateEvent(
         CreateEventRequest request,
         CancellationToken cancellationToken)
@@ -242,6 +250,7 @@ public sealed class EventsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [Tags("Events")]
     public async Task<ActionResult<EventDto>> UpdateEvent(
         Guid eventId,
         UpdateEventRequest request,
@@ -275,6 +284,7 @@ public sealed class EventsController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [Tags("Events")]
     public async Task<IActionResult> CancelEvent(
         Guid eventId,
         EventVersionRequest request,
@@ -309,6 +319,7 @@ public sealed class EventsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [Tags("Events")]
     public async Task<ActionResult<EventDto>> ChangeOrganizer(
         Guid eventId,
         ChangeEventOrganizerRequest request,

@@ -11,6 +11,7 @@ namespace CampusEvents.Api.Controllers;
 [ApiController]
 [Route("api/admin/users")]
 [Authorize(Roles = nameof(UserRole.Admin))]
+[Tags("User Management")]
 public sealed class AdminUsersController(
     IUserManagementService userManagementService,
     IUserProfileService userProfileService,

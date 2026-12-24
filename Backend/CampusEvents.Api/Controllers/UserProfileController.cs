@@ -13,6 +13,7 @@ namespace CampusEvents.Api.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize]
+[Tags("User Profiles")]
 public sealed class UserProfileController(
     IUserProfileService userProfileService,
     IAccountStatusService accountStatusService) : ControllerBase

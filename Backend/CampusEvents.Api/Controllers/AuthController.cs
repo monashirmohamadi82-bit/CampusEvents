@@ -8,6 +8,7 @@ namespace CampusEvents.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[Tags("Authentication")]
 public sealed class AuthController(IAuthenticationService authenticationService)
     : ControllerBase
 {
