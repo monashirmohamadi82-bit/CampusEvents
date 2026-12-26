@@ -136,7 +136,19 @@ function AuthPage() {
 
       sessionStorage.setItem('accessToken', session.accessToken)
 
-      window.location.href = '/student/dashboard'
+      const role = session.user?.role
+
+      if (role === 3 || role === 'Admin') {
+        window.location.href = '/organizer/dashboard'
+      } else if (role === 2 || role === 'Organizer') {
+        window.location.href = '/organizer/dashboard'
+      } else if (role === 1 || role === 'Student') {
+        window.location.href = '/student/dashboard'
+      } else {
+        setError('نقش حساب کاربری مشخص نیست.')
+        sessionStorage.removeItem('accessToken')
+        return
+      }
       setMessage(
         `ورود موفق بود. خوش آمدید ${session.user?.email ?? ''}`,
       )

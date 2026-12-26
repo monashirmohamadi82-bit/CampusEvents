@@ -4,6 +4,7 @@ import EmailConfirmationPage from './pages/EmailConfirmationPage'
 import AccountReactivationPage from './pages/AccountReactivationPage'
 import AuthPage from './features/authentication/AuthPage'
 import StudentDashboard from './pages/StudentDashboard'
+import OrganizerDashboard from './pages/OrganizerDashboard'
 
 function App() {
   const path = window.location.pathname
@@ -18,6 +19,10 @@ function App() {
 
   if (path === '/student/dashboard') {
     return <StudentDashboard />
+  }
+
+  if (path === '/organizer/dashboard') {
+    return <OrganizerDashboard />
   }
 
   if (path.endsWith('/login') || path.endsWith('/register')) {

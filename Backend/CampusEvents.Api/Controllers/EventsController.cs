@@ -40,6 +40,33 @@ public sealed class EventsController(
         }
     }
 
+    [HttpGet("{eventId:guid}/manage")]
+    [Authorize(Roles = "Organizer,Admin")]
+    public async Task<ActionResult<EventDto>> GetManagedEvent(
+       Guid eventId,
+       CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            var result = await eventManagementService.GetManagedEventAsync(
+                eventId,
+                userId,
+                User.IsInRole(nameof(UserRole.Admin)),
+                cancellationToken);
+
+            return result is null ? EventNotFound() : Ok(result);
+        }
+        catch (EventManagementException exception)
+        {
+            return Failure(exception);
+        }
+    }
+
     /// <summary>فهرست مدیریتی رویدادها را برای برگزارکننده یا مدیر سامانه نمایش می‌دهد.</summary>
     [HttpGet("managed")]
     [Authorize(Roles = "Organizer,Admin")]
@@ -178,6 +205,7 @@ public sealed class EventsController(
             return RegistrationFailure(exception);
         }
     }
+
 
     /// <summary>دانشجو را در رویداد ثبت‌نام می‌کند یا در صورت تکمیل ظرفیت به فهرست انتظار می‌افزاید.</summary>
     [HttpPost("{eventId:guid}/registrations")]

@@ -562,6 +562,16 @@ public sealed class EventManagementAuthorizationTests
 
         public EventCategory? LastCategory { get; private set; }
 
+        public Task<bool> UpdateEventImageAsync(
+            Guid eventId,
+            string imageKey,
+            string userId,
+            bool isAdmin,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(true);
+        }
+
         public Task<IReadOnlyList<EventListItemDto>> GetEventsAsync(
             string? title,
             EventCategory? category,
@@ -619,7 +629,8 @@ public sealed class EventManagementAuthorizationTests
                     publicEvent.Capacity,
                     ConfirmedRegistrationCount: 0,
                     WaitlistedRegistrationCount: 0,
-                    IsCancelled: true)
+                    IsCancelled: true,
+                    CoverImageKey: publicEvent.CoverImageKey)
             ]);
         }
 
@@ -647,6 +658,28 @@ public sealed class EventManagementAuthorizationTests
                                 StudentEventRegistrationStatus.NotRegistered,
                                 null))
                     : null);
+
+        public Task<EventDto?> GetManagedEventAsync(
+            Guid eventId,
+            string userId,
+            bool isAdmin,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (eventId != publicEvent.Id)
+            {
+                return Task.FromResult<EventDto?>(null);
+            }
+
+            if (!isAdmin && publicEvent.OrganizerId != userId)
+            {
+                throw new EventManagementException(
+                    EventManagementFailure.Forbidden);
+            }
+
+            return Task.FromResult<EventDto?>(publicEvent);
+        }
 
         public Task<EventDto> CreateEventAsync(
             CreateEventRequest request,

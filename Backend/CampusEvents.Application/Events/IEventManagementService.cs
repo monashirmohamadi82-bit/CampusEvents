@@ -44,4 +44,17 @@ public interface IEventManagementService
         Guid eventId,
         ChangeEventOrganizerRequest request,
         CancellationToken cancellationToken);
+
+    Task<EventDto?> GetManagedEventAsync(
+        Guid eventId,
+        string userId,
+        bool isAdmin,
+        CancellationToken cancellationToken);
+
+    Task<bool> UpdateEventImageAsync(
+Guid eventId,
+string imageKey,
+string userId,
+bool isAdmin,
+CancellationToken cancellationToken);
 }

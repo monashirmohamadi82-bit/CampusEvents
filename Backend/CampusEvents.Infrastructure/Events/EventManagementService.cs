@@ -110,8 +110,9 @@ public sealed class EventManagementService(
                     registration.Status == RegistrationStatus.Confirmed),
                 dbContext.Registrations.Count(registration =>
                     registration.EventId == eventEntity.Id &&
-                    registration.Status == RegistrationStatus.Waitlisted),
-                eventEntity.IsCancelled))
+registration.Status == RegistrationStatus.Waitlisted),
+eventEntity.IsCancelled,
+eventEntity.CoverImageKey))
             .ToListAsync(cancellationToken);
     }
 
@@ -212,6 +213,33 @@ public sealed class EventManagementService(
             eventData.Capacity - eventData.ConfirmedRegistrationCount,
             eventData.CoverImageKey,
             currentUserRegistration);
+    }
+
+    public async Task<EventDto?> GetManagedEventAsync(
+        Guid eventId,
+        string userId,
+        bool isAdmin,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var eventEntity = await dbContext.Events
+            .SingleOrDefaultAsync(
+                item => item.Id == eventId,
+                cancellationToken);
+
+        if (eventEntity is null)
+        {
+            return null;
+        }
+
+        if (!isAdmin && eventEntity.OrganizerId != userId)
+        {
+            throw new EventManagementException(
+                EventManagementFailure.Forbidden);
+        }
+
+        return ToDto(eventEntity);
     }
 
     public async Task<EventDto> CreateEventAsync(
@@ -373,6 +401,52 @@ public sealed class EventManagementService(
         await SaveWithConcurrencyHandlingAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return ToDto(eventEntity);
+    }
+
+    public async Task<bool> UpdateEventImageAsync(
+        Guid eventId,
+        string imageKey,
+        string userId,
+        bool isAdmin,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (string.IsNullOrWhiteSpace(imageKey) ||
+            imageKey.Length > 512 ||
+            string.IsNullOrWhiteSpace(userId))
+        {
+            throw new EventManagementException(
+                EventManagementFailure.InvalidRequest);
+        }
+
+        await using var transaction =
+            await dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
+        var eventEntity = await LoadLockedEventAsync(
+            eventId,
+            cancellationToken);
+
+        if (eventEntity is null)
+            return false;
+
+        if (!isAdmin && eventEntity.OrganizerId != userId)
+        {
+            throw new EventManagementException(
+                EventManagementFailure.Forbidden);
+        }
+
+        EnsureEditable(eventEntity);
+
+        eventEntity.CoverImageKey = imageKey.Trim();
+        eventEntity.UpdatedAt = timeProvider.GetUtcNow();
+
+        await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return true;
     }
 
     private async Task<Event?> LoadLockedEventAsync(
