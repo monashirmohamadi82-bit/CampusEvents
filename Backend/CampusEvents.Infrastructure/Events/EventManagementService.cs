@@ -329,17 +329,6 @@ public sealed class EventManagementService(
             await SaveWithConcurrencyHandlingAsync(cancellationToken);
         }
 
-        await dbContext.Registrations
-            .Where(registration => registration.EventId == eventId &&
-                                  registration.Status != RegistrationStatus.Cancelled)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(
-                        registration => registration.Status,
-                        RegistrationStatus.Cancelled)
-                    .SetProperty(registration => registration.WaitlistEnteredAt, (DateTimeOffset?)null),
-                cancellationToken);
-
         await transaction.CommitAsync(cancellationToken);
         return true;
     }

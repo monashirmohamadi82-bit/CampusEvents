@@ -115,6 +115,37 @@ public sealed class EventsController(
         return registration is null ? RegistrationNotFound() : Ok(registration);
     }
 
+
+    /// <summary>فهرست تمام ثبت‌نام‌ها و سوابق رویدادهای دانشجو را نمایش می‌دهد.</summary>
+    [HttpGet("registrations/me")]
+    [Authorize(Roles = nameof(UserRole.Student))]
+    [ProducesResponseType<IReadOnlyList<StudentRegistrationListItemDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [Tags("Event Registrations")]
+    public async Task<ActionResult<IReadOnlyList<StudentRegistrationListItemDto>>> GetMyRegistrations(
+        CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var registrations = await eventRegistrationService.GetMyRegistrationsAsync(
+                userId,
+                cancellationToken);
+
+            return Ok(registrations);
+        }
+        catch (EventRegistrationException exception)
+        {
+            return RegistrationFailure(exception);
+        }
+    }
+
     /// <summary>فهرست دانشجویان ثبت‌نام‌شده و در انتظار رویداد را به مالک یا مدیر نمایش می‌دهد.</summary>
     [HttpGet("{eventId:guid}/participants")]
     [Authorize(Roles = "Organizer,Admin")]

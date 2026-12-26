@@ -1,0 +1,81 @@
+﻿.account-page {
+  min-height: 100vh;
+  padding: 30px 20px;
+  display: grid;
+  place-items: center;
+  background: #f5f4ed;
+}
+
+.account-card {
+  width: min(460px, 100%);
+  padding: 40px;
+  border: 1px solid #e8e4d9;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 10px 35px #183d2e12;
+  text-align: center;
+}
+
+.account-logo {
+  margin-bottom: 12px;
+  font-size: 42px;
+}
+
+.account-card h1 {
+  margin: 0 0 20px;
+  color: var(--color-primary);
+  font-size: 26px;
+}
+
+.account-card p {
+  margin-bottom: 20px;
+  color: #59645d;
+  line-height: 2;
+}
+
+.account-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: right;
+}
+
+.account-card label {
+  color: #34443b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.account-card input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d9ded8;
+  border-radius: 9px;
+  outline: none;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.account-card input:focus {
+  border-color: var(--color-primary);
+}
+
+.primary-button {
+  padding: 13px 25px;
+  border: none;
+  border-radius: 30px;
+  color: white;
+  background: var(--color-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.primary-button:hover {
+  background: var(--color-primary-dark);
+}
+@media (max-width: 600px) {
+  .account-card { padding: 28px 22px; }
+}

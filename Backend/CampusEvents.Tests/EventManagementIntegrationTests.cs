@@ -399,7 +399,7 @@ public sealed class EventManagementIntegrationTests
         var listedCancelledEvent = Assert.Single(adminFilteredEvents);
         Assert.Equal(cancelledEvent.Id, listedCancelledEvent.Id);
         Assert.True(listedCancelledEvent.IsCancelled);
-        Assert.Equal(0, listedCancelledEvent.ConfirmedRegistrationCount);
+        Assert.Equal(1, listedCancelledEvent.ConfirmedRegistrationCount);
         Assert.Equal(0, listedCancelledEvent.WaitlistedRegistrationCount);
 
         var responseJson = JsonSerializer.Serialize(allAdminEvents);
@@ -678,12 +678,21 @@ public sealed class EventManagementIntegrationTests
                 .OrderBy(registration => registration.Id)
                 .ToListAsync();
             Assert.Equal(2, storedRegistrations.Count);
-            Assert.All(storedRegistrations, registration =>
-                Assert.Equal(RegistrationStatus.Cancelled, registration.Status));
-            Assert.Contains(storedRegistrations, registration =>
-                registration.Id == registrationId);
-            Assert.Contains(storedRegistrations, registration =>
-                registration.Id == waitlistedRegistrationId);
+            var confirmedRegistration = Assert.Single(
+      storedRegistrations.Where(registration =>
+          registration.Id == registrationId));
+
+            var waitlistedRegistration = Assert.Single(
+                storedRegistrations.Where(registration =>
+                    registration.Id == waitlistedRegistrationId));
+
+            Assert.Equal(
+                RegistrationStatus.Confirmed,
+                confirmedRegistration.Status);
+
+            Assert.Equal(
+                RegistrationStatus.Waitlisted,
+                waitlistedRegistration.Status);
 
             var service = scope.ServiceProvider
                 .GetRequiredService<IEventManagementService>();
@@ -1030,6 +1039,152 @@ public sealed class EventManagementIntegrationTests
         Assert.Equal(
             EventRegistrationFailure.StudentOnly,
             inactiveException.Failure);
+    }
+
+    [Fact]
+    public async Task GetMyRegistrations_ReturnsHistoryAndPreservesCancelledEventRegistrationStatus()
+    {
+        await using var database = await EventDatabase.CreateAsync();
+
+        var organizer = await database.CreateUserAsync(UserRole.Organizer);
+        var student = await database.CreateUserAsync(UserRole.Student);
+
+        var confirmedEvent = await database.CreateEventAsync(
+            organizer.Id,
+            title: "رویداد تأییدشده");
+
+        var waitlistedEvent = await database.CreateEventAsync(
+            organizer.Id,
+            capacity: 1,
+            title: "رویداد فهرست انتظار");
+
+        var cancelledEvent = await database.CreateEventAsync(
+            organizer.Id,
+            title: "رویداد لغوشده");
+
+        await database.AddRegistrationAsync(
+            confirmedEvent.Id,
+            student.Id,
+            RegistrationStatus.Confirmed);
+
+        await database.AddRegistrationAsync(
+            waitlistedEvent.Id,
+            student.Id,
+            RegistrationStatus.Waitlisted,
+            DateTimeOffset.UtcNow);
+
+        await database.AddRegistrationAsync(
+            cancelledEvent.Id,
+            student.Id,
+            RegistrationStatus.Confirmed);
+
+        using (var scope = database.CreateScope())
+        {
+            await scope.ServiceProvider
+                .GetRequiredService<IEventManagementService>()
+                .CancelEventAsync(
+                    cancelledEvent.Id,
+                    new EventVersionRequest
+                    {
+                        RowVersion = cancelledEvent.RowVersion
+                    },
+                    organizer.Id,
+                    isAdmin: false,
+                    CancellationToken.None);
+        }
+
+        using var verificationScope = database.CreateScope();
+
+        var service = verificationScope.ServiceProvider
+            .GetRequiredService<IEventRegistrationService>();
+
+        var registrations = await service.GetMyRegistrationsAsync(
+            student.Id,
+            CancellationToken.None);
+
+        Assert.Equal(3, registrations.Count);
+
+        var confirmed = Assert.Single(
+            registrations.Where(item => item.EventId == confirmedEvent.Id));
+
+        Assert.Equal(RegistrationStatus.Confirmed, confirmed.RegistrationStatus);
+        Assert.False(confirmed.IsEventCancelled);
+        Assert.Null(confirmed.WaitlistPosition);
+
+        var waitlisted = Assert.Single(
+            registrations.Where(item => item.EventId == waitlistedEvent.Id));
+
+        Assert.Equal(RegistrationStatus.Waitlisted, waitlisted.RegistrationStatus);
+        Assert.False(waitlisted.IsEventCancelled);
+        Assert.Equal(1, waitlisted.WaitlistPosition);
+
+        var cancelled = Assert.Single(
+            registrations.Where(item => item.EventId == cancelledEvent.Id));
+
+        Assert.Equal(RegistrationStatus.Confirmed, cancelled.RegistrationStatus);
+        Assert.True(cancelled.IsEventCancelled);
+        Assert.Null(cancelled.WaitlistPosition);
+    }
+
+    [Fact]
+    public async Task GetMyRegistrations_ReturnsCorrectWaitlistPositions()
+    {
+        await using var database = await EventDatabase.CreateAsync();
+
+        var organizer = await database.CreateUserAsync(UserRole.Organizer);
+        var student = await database.CreateUserAsync(UserRole.Student);
+        var firstWaitlisted = await database.CreateUserAsync(UserRole.Student);
+
+        var eventDto = await database.CreateEventAsync(
+            organizer.Id,
+            capacity: 1);
+
+        var enteredAt = DateTimeOffset.UtcNow.AddMinutes(-10);
+
+        await database.AddRegistrationAsync(
+            eventDto.Id,
+            firstWaitlisted.Id,
+            RegistrationStatus.Waitlisted,
+            enteredAt);
+
+        await database.AddRegistrationAsync(
+            eventDto.Id,
+            student.Id,
+            RegistrationStatus.Waitlisted,
+            enteredAt.AddMinutes(1));
+
+        using var scope = database.CreateScope();
+
+        var service = scope.ServiceProvider
+            .GetRequiredService<IEventRegistrationService>();
+
+        var registrations = await service.GetMyRegistrationsAsync(
+            student.Id,
+            CancellationToken.None);
+
+        var registration = Assert.Single(registrations);
+
+        Assert.Equal(RegistrationStatus.Waitlisted, registration.RegistrationStatus);
+        Assert.Equal(2, registration.WaitlistPosition);
+    }
+
+    [Fact]
+    public async Task GetMyRegistrations_ReturnsEmptyListWhenStudentHasNoRegistrations()
+    {
+        await using var database = await EventDatabase.CreateAsync();
+
+        var student = await database.CreateUserAsync(UserRole.Student);
+
+        using var scope = database.CreateScope();
+
+        var service = scope.ServiceProvider
+            .GetRequiredService<IEventRegistrationService>();
+
+        var registrations = await service.GetMyRegistrationsAsync(
+            student.Id,
+            CancellationToken.None);
+
+        Assert.Empty(registrations);
     }
 
     private static CreateEventRequest ValidCreateRequest(

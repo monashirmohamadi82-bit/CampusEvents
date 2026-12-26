@@ -1,0 +1,164 @@
+﻿/* Account form navigation */
+.auth-home-link {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  margin-bottom: 20px;
+  white-space: nowrap;
+  line-height: 1.8;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.auth-tabs {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 24px 0;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.auth-tabs .auth-tab {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--color-muted);
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.8;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.auth-tabs .auth-tab:not(.active):hover {
+  color: var(--color-primary);
+  background: #e4eaf7;
+}
+
+.auth-tabs .auth-tab.active {
+  color: white;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: 0 3px 8px rgba(47, 82, 158, 0.2);
+}
+
+.auth-card form label {
+  display: block;
+  line-height: 1.8;
+}
+
+.auth-card input,
+.auth-card select {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: white;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.auth-card select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-left: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%232f529e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+  cursor: pointer;
+}
+
+.auth-card input:focus,
+.auth-card select:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.auth-card .primary-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 9px;
+  color: white;
+  background: var(--color-primary);
+  font: inherit;
+  font-weight: 700;
+}
+
+.auth-message {
+  margin: 16px 0;
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.auth-message.error {
+  border: 1px solid #f2c5cf;
+  background: var(--color-accent-light);
+  color: #a51d40;
+}
+
+.auth-message.success {
+  border: 1px solid #b9dfca;
+  background: #edf8f1;
+  color: #246b43;
+}
+
+.auth-university-logo {
+  display: block;
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 16px;
+  object-fit: contain;
+}
+
+.forgot-password-link {
+  display: block;
+  margin: 10px 0 16px auto;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .auth-tabs {
+    gap: 8px;
+  }
+
+  .auth-tabs .auth-tab {
+    font-size: 13px;
+    padding: 9px 5px;
+  }
+}

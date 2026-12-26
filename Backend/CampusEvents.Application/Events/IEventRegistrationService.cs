@@ -24,4 +24,10 @@ public interface IEventRegistrationService
         Guid eventId,
         string userId,
         CancellationToken cancellationToken);
+
+
+    Task<IReadOnlyList<StudentRegistrationListItemDto>> GetMyRegistrationsAsync(
+        string userId,
+        CancellationToken cancellationToken);
+
 }

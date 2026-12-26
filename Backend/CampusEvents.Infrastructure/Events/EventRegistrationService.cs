@@ -97,6 +97,93 @@ public sealed class EventRegistrationService(
         return registration is null ? null : ToDto(registration);
     }
 
+
+    public async Task<IReadOnlyList<StudentRegistrationListItemDto>> GetMyRegistrationsAsync(
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            throw new EventRegistrationException(
+                EventRegistrationFailure.InvalidRequest);
+        }
+
+        await EnsureStudentAsync(userId, cancellationToken);
+
+        var registrations = await (
+            from registration in dbContext.Registrations.AsNoTracking()
+            join eventEntity in dbContext.Events.AsNoTracking()
+                on registration.EventId equals eventEntity.Id
+            where registration.UserId == userId
+            orderby eventEntity.StartsAt descending
+            select new
+            {
+                registration.Id,
+                registration.EventId,
+                registration.Status,
+                registration.RegisteredAt,
+                eventEntity.Title,
+                eventEntity.Category,
+                eventEntity.StartsAt,
+                eventEntity.EndsAt,
+                eventEntity.Location,
+                eventEntity.CoverImageKey,
+                eventEntity.IsCancelled
+            })
+            .ToListAsync(cancellationToken);
+
+        var eventIds = registrations
+            .Select(registration => registration.EventId)
+            .Distinct()
+            .ToArray();
+
+        var waitlistedRegistrations = await dbContext.Registrations
+            .AsNoTracking()
+            .Where(registration =>
+                eventIds.Contains(registration.EventId) &&
+                registration.Status == RegistrationStatus.Waitlisted)
+            .OrderBy(registration => registration.EventId)
+            .ThenBy(registration => registration.WaitlistEnteredAt)
+            .ThenBy(registration => registration.Id)
+            .Select(registration => new
+            {
+                registration.Id,
+                registration.EventId
+            })
+            .ToListAsync(cancellationToken);
+
+        var waitlistPositions = waitlistedRegistrations
+            .GroupBy(registration => registration.EventId)
+            .SelectMany(group => group.Select(
+                (registration, index) => new
+                {
+                    registration.Id,
+                    Position = index + 1
+                }))
+            .ToDictionary(
+                registration => registration.Id,
+                registration => registration.Position);
+
+        return registrations
+            .Select(registration => new StudentRegistrationListItemDto(
+                registration.EventId,
+                registration.Title,
+                registration.Category,
+                registration.StartsAt,
+                registration.EndsAt,
+                registration.Location,
+                registration.CoverImageKey,
+                registration.Status,
+                registration.IsCancelled,
+                registration.RegisteredAt,
+                waitlistPositions.TryGetValue(registration.Id, out var position)
+    ? position
+    : null))
+            .ToArray();
+    }
+
     public async Task<EventParticipantsDto?> GetEventParticipantsAsync(
         Guid eventId,
         string currentUserId,

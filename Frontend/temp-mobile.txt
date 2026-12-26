@@ -1,0 +1,55 @@
+﻿  .site-header {
+    width: calc(100% - 30px);
+    gap: 15px;
+  }
+
+  .brand {
+    font-size: 19px;
+  }
+
+  .brand-logo {
+    width: 42px;
+    height: 42px;
+  }
+
+  .login-button {
+    padding: 10px 17px;
+    font-size: 12px;
+  }
+
+  .main-nav {
+    gap: 17px;
+    overflow-x: auto;
+  }
+
+  .main-nav a {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .hero-section {
+    min-height: auto;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .hero-content {
+    width: auto;
+    padding: 42px 25px 35px;
+    text-align: center;
+  }
+
+  .hero-content h1 {
+    font-size: 36px;
+  }
+
+  .hero-content>p {
+    font-size: 14px;
+  }
+
+  .hero-image {
+    position: relative;
+    left: auto;
+    width: 100%;
+    height: 240px;
+    clip-path: none;

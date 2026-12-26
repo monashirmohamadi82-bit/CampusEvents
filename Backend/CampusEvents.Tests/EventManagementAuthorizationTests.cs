@@ -785,6 +785,16 @@ public sealed class EventManagementAuthorizationTests
                     [new EventParticipantDto("نام", "خانوادگی", "waitlisted-student")]));
         }
 
+        public Task<IReadOnlyList<StudentRegistrationListItemDto>> GetMyRegistrationsAsync(
+    string userId,
+    CancellationToken cancellationToken)
+        {
+            LastUserId = userId;
+
+            return Task.FromResult<IReadOnlyList<StudentRegistrationListItemDto>>(
+                Array.Empty<StudentRegistrationListItemDto>());
+        }
+
         public Task<bool> CancelRegistrationAsync(
             Guid eventId,
             string userId,
