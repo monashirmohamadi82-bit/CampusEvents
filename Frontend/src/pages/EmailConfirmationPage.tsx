@@ -1,3 +1,4 @@
+
 import './AccountPages.css'
 import { useEffect, useState } from 'react'
 import { getApiBaseUrl } from '../services/api'
@@ -8,7 +9,6 @@ type ConfirmationState =
   | 'confirmed'
   | 'invalid-link'
   | 'failed'
-  | 'configuration-missing'
 
 function EmailConfirmationPage() {
   const [confirmation] = useState(() => {
@@ -32,11 +32,6 @@ function EmailConfirmationPage() {
 
   async function confirmEmail() {
     const apiBaseUrl = getApiBaseUrl()
-
-    if (!apiBaseUrl) {
-      setState('configuration-missing')
-      return
-    }
 
     setState('loading')
 
@@ -78,9 +73,6 @@ function EmailConfirmationPage() {
         {state === 'invalid-link' && <p>پیوند تأیید ناقص یا نامعتبر است.</p>}
         {state === 'failed' && (
           <p>این پیوند نامعتبر، منقضی یا قبلاً استفاده شده است. درخواست پیوند تأیید جدید کنید.</p>
-        )}
-        {state === 'configuration-missing' && (
-          <p>نشانی سرویس تأیید ایمیل پیکربندی نشده است. با مدیر سامانه تماس بگیرید.</p>
         )}
       </section>
     </main>
