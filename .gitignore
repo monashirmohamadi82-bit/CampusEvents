@@ -19,3 +19,10 @@
 .env
 .env.*
 !.env.example
+
+# Database deployment script
+CampusEvents_Deploy.sql
+
+# Backups
+backup/
+**/backup/

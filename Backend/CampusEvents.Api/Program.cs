@@ -83,4 +83,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// Serve the React application for non-API routes.
+app.MapFallbackToFile("{*path:nonfile}", "index.html");
+
 app.Run();
