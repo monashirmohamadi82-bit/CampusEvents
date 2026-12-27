@@ -110,12 +110,6 @@ function AuthPage() {
 
     const apiBaseUrl = getApiBaseUrl()
 
-    if (!apiBaseUrl) {
-      setError('نشانی سرور تنظیم نشده است.')
-      setLoading(false)
-      return
-    }
-
     try {
       const response = await fetch(`${apiBaseUrl}/api/auth/login`, {
         method: 'POST',
@@ -276,12 +270,6 @@ function AuthPage() {
     setMessage('')
 
     const apiBaseUrl = getApiBaseUrl()
-
-    if (!apiBaseUrl) {
-      setError('نشانی سرور تنظیم نشده است.')
-      setLoading(false)
-      return
-    }
 
     try {
       const response = await fetch(`${apiBaseUrl}/api/auth/register`, {
