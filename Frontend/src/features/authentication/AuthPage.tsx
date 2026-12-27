@@ -136,10 +136,15 @@ function AuthPage() {
 
       sessionStorage.setItem('accessToken', session.accessToken)
 
+      sessionStorage.setItem(
+        'userName',
+        `${session.user?.firstName ?? ''} ${session.user?.lastName ?? ''}`.trim()
+      )
+
       const role = session.user?.role
 
       if (role === 3 || role === 'Admin') {
-        window.location.href = '/organizer/dashboard'
+        window.location.href = '/admin/dashboard'
       } else if (role === 2 || role === 'Organizer') {
         window.location.href = '/organizer/dashboard'
       } else if (role === 1 || role === 'Student') {

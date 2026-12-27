@@ -13,6 +13,13 @@ import {
 } from '../services/studentApi'
 import './OrganizerDashboard.css'
 import { getApiBaseUrl } from '../services/api'
+import DatePickerImport, { DateObject } from 'react-multi-date-picker'
+import persian from 'react-date-object/calendars/persian'
+import persian_fa from 'react-date-object/locales/persian_fa'
+
+const DatePicker =
+    (DatePickerImport as unknown as { default?: typeof DatePickerImport }).default
+    ?? DatePickerImport
 
 const API_URL = getApiBaseUrl()
 
@@ -37,11 +44,48 @@ const emptyEvent: EventFormData = {
 }
 
 function toLocalDateTime(value: string) {
+    if (!value) return ''
+
     const date = new Date(value)
+
+    if (Number.isNaN(date.getTime())) return ''
+
     const offset = date.getTimezoneOffset()
+
     return new Date(date.getTime() - offset * 60000)
         .toISOString()
         .slice(0, 16)
+}
+
+function toPersianDateObject(value: string) {
+    if (!value) return null
+
+    return new DateObject({
+        date: new Date(value),
+        calendar: persian,
+        locale: persian_fa,
+    })
+}
+
+function updateDateTime(
+    selectedDate: DateObject | null,
+    currentValue: string,
+) {
+    if (!selectedDate) return ''
+
+    const date = selectedDate.toDate()
+    const current = currentValue ? new Date(currentValue) : new Date()
+
+    date.setHours(
+        current.getHours(),
+        current.getMinutes(),
+        0,
+        0,
+    )
+
+    const pad = (value: number) => String(value).padStart(2, '0')
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function getCategoryName(category: number | string) {
@@ -226,7 +270,15 @@ export default function OrganizerDashboard() {
 
     async function handleEventSave(e: React.FormEvent) {
         e.preventDefault()
+        if (!eventForm.startsAt || !eventForm.endsAt) {
+            setError('تاریخ شروع و پایان را انتخاب کنید.')
+            return
+        }
 
+        if (new Date(eventForm.endsAt) <= new Date(eventForm.startsAt)) {
+            setError('زمان پایان باید بعد از زمان شروع باشد.')
+            return
+        }
         try {
             setSaving(true)
             setError('')
@@ -540,14 +592,67 @@ export default function OrganizerDashboard() {
                                 <option value={3}>بازدید علمی</option>
                                 <option value={4}>سایر</option>
                             </select>
-
                             <label>تاریخ و ساعت شروع</label>
-                            <input type="datetime-local" required value={eventForm.startsAt}
-                                onChange={e => setEventForm({ ...eventForm, startsAt: e.target.value })} />
+                            <div className="organizer-date-time">
+                                <DatePicker
+                                    calendar={persian}
+                                    locale={persian_fa}
+                                    format="YYYY/MM/DD"
+                                    value={toPersianDateObject(eventForm.startsAt)}
+                                    onChange={date =>
+                                        setEventForm({
+                                            ...eventForm,
+                                            startsAt: updateDateTime(date, eventForm.startsAt),
+                                        })
+                                    }
+                                    calendarPosition="bottom-right"
+                                    placeholder="تاریخ شروع"
+                                />
+
+                                <input
+                                    type="time"
+                                    value={eventForm.startsAt.slice(11, 16)}
+                                    onChange={e =>
+                                        setEventForm({
+                                            ...eventForm,
+                                            startsAt: eventForm.startsAt
+                                                ? `${eventForm.startsAt.slice(0, 11)}${e.target.value}`
+                                                : '',
+                                        })
+                                    }
+                                />
+                            </div>
 
                             <label>تاریخ و ساعت پایان</label>
-                            <input type="datetime-local" required value={eventForm.endsAt}
-                                onChange={e => setEventForm({ ...eventForm, endsAt: e.target.value })} />
+                            <div className="organizer-date-time">
+                                <DatePicker
+                                    calendar={persian}
+                                    locale={persian_fa}
+                                    format="YYYY/MM/DD"
+                                    value={toPersianDateObject(eventForm.endsAt)}
+                                    onChange={date =>
+                                        setEventForm({
+                                            ...eventForm,
+                                            endsAt: updateDateTime(date, eventForm.endsAt),
+                                        })
+                                    }
+                                    calendarPosition="bottom-right"
+                                    placeholder="تاریخ پایان"
+                                />
+
+                                <input
+                                    type="time"
+                                    value={eventForm.endsAt.slice(11, 16)}
+                                    onChange={e =>
+                                        setEventForm({
+                                            ...eventForm,
+                                            endsAt: eventForm.endsAt
+                                                ? `${eventForm.endsAt.slice(0, 11)}${e.target.value}`
+                                                : '',
+                                        })
+                                    }
+                                />
+                            </div>
 
                             <label>مکان</label>
                             <input required maxLength={300} value={eventForm.location}

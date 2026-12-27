@@ -1,32 +1,54 @@
+import { useEffect, useState } from 'react'
 import './HomePage.css'
-const sampleEvents = [
-  {
-    category: 'جشن',
-    title: 'جشن دانشجویی بهار',
-    date: '۳۰ اردیبهشت ۱۴۰۵',
-    location: 'سالن مرکزی',
-    image:
-      'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=800',
-  },
-  {
-    category: 'همایش',
-    title: 'همایش نوآوری و فناوری',
-    date: '۲۸ اردیبهشت ۱۴۰۵',
-    location: 'سالن همایش‌ها',
-    image:
-      'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800',
-  },
-  {
-    category: 'کارگاه',
-    title: 'کارگاه برنامه‌نویسی وب',
-    date: '۲۵ اردیبهشت ۱۴۰۵',
-    location: 'سالن فناوری',
-    image:
-      'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=800',
-  },
-]
+import { getApiBaseUrl } from '../services/api'
+
+interface HomeEvent {
+  id: string
+  title: string
+  category: number | string
+  startsAt: string
+  location: string
+  coverImageKey: string | null
+}
+
+const categoryNames: Record<string, string> = {
+  Workshop: 'کارگاه',
+  Seminar: 'همایش',
+  Competition: 'مسابقه',
+  ScientificVisit: 'بازدید علمی',
+  Other: 'سایر',
+  '0': 'کارگاه',
+  '1': 'همایش',
+  '2': 'مسابقه',
+  '3': 'بازدید علمی',
+  '4': 'سایر',
+}
 
 function HomePage() {
+  const [events, setEvents] = useState<HomeEvent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    async function loadEvents() {
+      try {
+        const response = await fetch(`${getApiBaseUrl()}/api/events`)
+
+        if (!response.ok) {
+          throw new Error('دریافت رویدادها ناموفق بود.')
+        }
+
+        const data: HomeEvent[] = await response.json()
+        setEvents(data)
+      } catch {
+        setError('دریافت رویدادها با مشکل مواجه شد.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    void loadEvents()
+  }, [])
   return (
     <div className="home-page" dir="rtl">
       <header className="site-header">
@@ -82,23 +104,51 @@ function HomePage() {
             <h2>رویدادهای پیش رو</h2>
             <div className="heading-line" />
           </div>
+          {loading && <p>در حال دریافت رویدادها...</p>}
 
-          <div className="events-grid">
-            {sampleEvents.map((event) => (
-              <article className="event-card" key={event.title}>
-                <div className="event-image">
-                  <img src={event.image} alt={event.title} />
-                  <span className="event-category">{event.category}</span>
-                </div>
-                <div className="event-info">
-                  <h3>{event.title}</h3>
-                  <p><span>▦</span>{event.date}</p>
-                  <p><span>⌖</span>{event.location}</p>
-                  <a href="/events">جزئیات بیشتر ←</a>
-                </div>
-              </article>
-            ))}
-          </div>
+          {error && <p>{error}</p>}
+
+          {!loading && !error && events.length === 0 && (
+            <p>در حال حاضر رویدادی برای نمایش وجود ندارد.</p>
+          )}
+
+          {!loading && !error && (
+            <div className="events-grid">
+              {events.map((event) => (
+                <article className="event-card" key={event.id}>
+                  <div className="event-image">
+                    <img
+                      src={
+                        event.coverImageKey
+                          ? `${getApiBaseUrl()}/uploads/events/${encodeURIComponent(event.coverImageKey)}`
+                          : '/university-campus.jpg'
+                      }
+                      alt={event.title}
+                    />
+
+                    <span className="event-category">
+                      {categoryNames[String(event.category)] ?? 'رویداد'}
+                    </span>
+                  </div>
+
+                  <div className="event-info">
+                    <h3>{event.title}</h3>
+
+                    <p>
+                      <span>▦</span>
+                      {new Intl.DateTimeFormat('fa-IR', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      }).format(new Date(event.startsAt))}
+                    </p>
+
+                    <p><span>⌖</span>{event.location}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
 
           <div className="all-events">
             <a href="/events">مشاهده همه رویدادها ←</a>

@@ -75,7 +75,14 @@ public sealed class UserManagementService(
             throw;
         }
 
-        return new UserDto(user.Id, user.Email!, user.Role);
+        return new UserDto(
+     user.Id,
+     user.Email!,
+     user.Role,
+     user.FirstName,
+     user.LastName,
+     user.EmailConfirmed,
+     user.AccountStatus);
     }
 
     public async Task<UserDto> ChangeUserRoleAsync(
@@ -171,7 +178,14 @@ public sealed class UserManagementService(
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return new UserDto(user.Id, user.Email!, user.Role);
+        return new UserDto(
+     user.Id,
+     user.Email!,
+     user.Role,
+     user.FirstName,
+     user.LastName,
+     user.EmailConfirmed,
+     user.AccountStatus);
     }
 
     public async Task<IReadOnlyList<UserDto>> GetUsersAsync(
@@ -182,10 +196,18 @@ public sealed class UserManagementService(
         return await dbContext.Users
             .AsNoTracking()
             .OrderBy(user => user.Email)
-            .Select(user => new UserDto(
-                user.Id,
-                user.Email!,
-                user.Role))
+.Select(user => new UserDto(
+    user.Id,
+    user.Email!,
+    user.Role,
+    user.FirstName,
+    user.LastName,
+    user.EmailConfirmed,
+    user.AccountStatus,
+    user.StudentNumber,
+    user.FieldOfStudy,
+    user.StudyLevel,
+    user.Specialization))
             .ToListAsync(cancellationToken);
     }
 

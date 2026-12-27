@@ -732,7 +732,12 @@ public sealed class AuthenticationService(
             refreshToken,
             accessTokenExpiresAtUtc,
             refreshTokenExpiresAtUtc,
-            new UserDto(user.Id, user.Email!, user.Role));
+            new UserDto(
+    user.Id,
+    user.Email!,
+    user.Role,
+    user.FirstName,
+    user.LastName));
     }
 
     private async Task RemoveRefreshTokensAsync(

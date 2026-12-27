@@ -8,6 +8,8 @@ import type {
     StudentRegistration,
 } from '../services/studentApi'
 import './StudentDashboard.css'
+import { getApiBaseUrl } from '../services/api'
+const API_URL = getApiBaseUrl()
 
 type Tab = 'overview' | 'events' | 'registrations' | 'profile'
 
@@ -162,6 +164,14 @@ function StudentDashboard() {
             <div className="student-event-grid">
                 {events.map(event => (
                     <article className="student-event-card" key={event.id}>
+                        {event.coverImageKey && (
+                            <img
+                                src={`${API_URL}/uploads/events/${encodeURIComponent(event.coverImageKey)}`}
+                                alt={`تصویر ${event.title}`}
+                                className="student-event-image"
+                            />
+                        )}
+
                         <div className="event-category">{categoryName(event.category)}</div>
                         <h3>{event.title}</h3>
                         <p>{event.description}</p>
