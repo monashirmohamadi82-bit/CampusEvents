@@ -1,0 +1,11 @@
+* [33md2b3632[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m ..
+[31m|[m * [33m077e0a0[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Update README.md
+[31m|[m * [33m8541b38[m Update README.md
+[31m|[m[31m/[m  
+* [33md16cdb5[m Implement admin dashboard and enhance event management, user administration, and authentication
+* [33m80e48f6[m Add organizer dashboard and event image management
+* [33m257f88c[m feat(frontend): implement public homepage and student dashboard
+* [33ma7fc2f4[m feat(backend): add email notification outbox and custom authorization handling
+* [33m2d3edfd[m Remove sensitive information file: PaswordGmail.txt
+* [33mf05d7cc[m Add README.md for Campus Events project with features, technologies, setup instructions, and CI details
+* [33m321d2cc[m Add unit tests for user management and profile services
