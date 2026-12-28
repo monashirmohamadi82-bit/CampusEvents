@@ -24,6 +24,7 @@ function StudentDashboard() {
     const [category, setCategory] = useState('')
     const [isEditingProfile, setIsEditingProfile] = useState(false)
     const [savingProfile, setSavingProfile] = useState(false)
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [profileForm, setProfileForm] = useState({
         firstName: '',
         lastName: '',
@@ -163,7 +164,12 @@ function StudentDashboard() {
         return (
             <div className="student-event-grid">
                 {events.map(event => (
-                    <article className="student-event-card" key={event.id}>
+                    <article
+                        className="student-event-card"
+                        key={event.id}
+                        onClick={() => window.location.href = `/events/${event.id}`}
+                        style={{ cursor: 'pointer' }}
+                    >
                         {event.coverImageKey && (
                             <img
                                 src={`${API_URL}/uploads/events/${encodeURIComponent(event.coverImageKey)}`}
@@ -180,7 +186,12 @@ function StudentDashboard() {
                         <div className="event-meta">
                             ظرفیت باقی‌مانده: {event.remainingCapacity ?? event.capacity - event.confirmedRegistrationCount}
                         </div>
-                        <button onClick={() => void register(event.id)}>
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation()
+                                void register(event.id)
+                            }}
+                        >
                             ثبت‌نام در رویداد
                         </button>
                     </article>
@@ -415,7 +426,8 @@ function StudentDashboard() {
 
     return (
         <div className="student-dashboard" dir="rtl">
-            <aside className="student-sidebar">
+
+            <aside className={`student-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
                 <div className="student-brand">
                     <span>CE</span>
                     <div>
@@ -435,10 +447,10 @@ function StudentDashboard() {
                 </div>
 
                 <nav className="student-nav">
-                    <button className={activeTab === 'overview' ? 'active' : ''} onClick={() => setActiveTab('overview')}>داشبورد</button>
-                    <button className={activeTab === 'events' ? 'active' : ''} onClick={() => setActiveTab('events')}>رویدادها</button>
-                    <button className={activeTab === 'registrations' ? 'active' : ''} onClick={() => setActiveTab('registrations')}>رویدادهای من</button>
-                    <button className={activeTab === 'profile' ? 'active' : ''} onClick={() => setActiveTab('profile')}>پروفایل من</button>
+                    <button className={activeTab === 'overview' ? 'active' : ''} onClick={() => { setActiveTab('overview'); setMobileMenuOpen(false) }}>داشبورد</button>
+                    <button className={activeTab === 'events' ? 'active' : ''} onClick={() => { setActiveTab('events'); setMobileMenuOpen(false) }}>رویدادها</button>
+                    <button className={activeTab === 'registrations' ? 'active' : ''} onClick={() => { setActiveTab('registrations'); setMobileMenuOpen(false) }}>رویدادهای من</button>
+                    <button className={activeTab === 'profile' ? 'active' : ''} onClick={() => { setActiveTab('profile'); setMobileMenuOpen(false) }}>پروفایل من</button>
                 </nav>
 
                 <button className="student-logout" onClick={() => void logout()}>
@@ -446,7 +458,16 @@ function StudentDashboard() {
                 </button>
             </aside>
 
+
             <main className="student-main">
+                <button
+                    className="student-mobile-toggle"
+                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    aria-label="باز کردن منو"
+                    aria-expanded={mobileMenuOpen}
+                >
+                    ☰
+                </button>
                 <header className="student-header">
                     <div>
                         <h1>

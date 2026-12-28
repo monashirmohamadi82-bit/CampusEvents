@@ -125,6 +125,7 @@ export default function OrganizerDashboard() {
     const [imagePreview, setImagePreview] = useState('')
     const [existingImageKey, setExistingImageKey] = useState<string | null>(null)
     const [activeTab, setActiveTab] = useState<OrganizerTab>('overview')
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
     const [participants, setParticipants] = useState<{
         confirmed: EventParticipant[]
@@ -366,7 +367,7 @@ export default function OrganizerDashboard() {
 
     return (
         <main className="organizer-dashboard">
-            <aside className="organizer-sidebar">
+            <aside className={`organizer-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
                 <div className="organizer-brand">
                     <span>CE</span>
                     <div>
@@ -390,15 +391,68 @@ export default function OrganizerDashboard() {
                 </div>
 
                 <nav className="organizer-nav">
-                    <button className={activeTab === 'overview' ? 'active' : ''} onClick={() => setActiveTab('overview')}>داشبورد</button>
-                    <button className={activeTab === 'events' ? 'active' : ''} onClick={() => setActiveTab('events')}>رویدادهای من</button>
-                    <button className={activeTab === 'stats' ? 'active' : ''} onClick={() => setActiveTab('stats')}>آمار رویدادها</button>
-                    <button className={activeTab === 'profile' ? 'active' : ''} onClick={() => setActiveTab('profile')}>پروفایل من</button>
-                    <button className="create-event-nav" onClick={openCreateForm}>+ ایجاد رویداد</button>
+                    <button
+                        className={activeTab === 'overview' ? 'active' : ''}
+                        onClick={() => {
+                            setActiveTab('overview')
+                            setMobileMenuOpen(false)
+                        }}
+                    >
+                        داشبورد
+                    </button>
+
+                    <button
+                        className={activeTab === 'events' ? 'active' : ''}
+                        onClick={() => {
+                            setActiveTab('events')
+                            setMobileMenuOpen(false)
+                        }}
+                    >
+                        رویدادهای من
+                    </button>
+
+                    <button
+                        className={activeTab === 'stats' ? 'active' : ''}
+                        onClick={() => {
+                            setActiveTab('stats')
+                            setMobileMenuOpen(false)
+                        }}
+                    >
+                        آمار رویدادها
+                    </button>
+
+                    <button
+                        className={activeTab === 'profile' ? 'active' : ''}
+                        onClick={() => {
+                            setActiveTab('profile')
+                            setMobileMenuOpen(false)
+                        }}
+                    >
+                        پروفایل من
+                    </button>
+
+                    <button
+                        className="create-event-nav"
+                        onClick={() => {
+                            openCreateForm()
+                            setMobileMenuOpen(false)
+                        }}
+                    >
+                        + ایجاد رویداد
+                    </button>
                 </nav>
             </aside>
 
             <div className="organizer-main">
+                <button
+                    type="button"
+                    className="organizer-mobile-toggle"
+                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    aria-label="باز کردن منو"
+                    aria-expanded={mobileMenuOpen}
+                >
+                    ☰
+                </button>
                 <header className="organizer-header" id="organizer-home">
                     <div>
                         <h1>
@@ -453,7 +507,12 @@ export default function OrganizerDashboard() {
                             ) : (
                                 <div className="organizer-event-list">
                                     {activeEvents.slice(0, 3).map(event => (
-                                        <article key={event.id} className="organizer-event">
+                                        <article
+                                            key={event.id}
+                                            className="organizer-event"
+                                            onClick={() => window.location.href = `/events/${event.id}`}
+                                            style={{ cursor: 'pointer' }}
+                                        >
 
                                             {event.coverImageKey && (
                                                 <img
@@ -466,7 +525,14 @@ export default function OrganizerDashboard() {
                                             <h3>{event.title}</h3>
                                             <p>مکان: {event.location}</p>
                                             <p>ظرفیت: {event.capacity} نفر</p>
-                                            <button onClick={() => void openEditForm(event)}>ویرایش</button>
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    void openEditForm(event)
+                                                }}
+                                            >
+                                                ویرایش
+                                            </button>
                                         </article>
                                     ))}
                                 </div>
@@ -484,7 +550,12 @@ export default function OrganizerDashboard() {
                         ) : (
                             <div className="organizer-event-list">
                                 {events.map(event => (
-                                    <article key={event.id} className="organizer-event">
+                                    <article
+                                        key={event.id}
+                                        className="organizer-event"
+                                        onClick={() => window.location.href = `/events/${event.id}`}
+                                        style={{ cursor: 'pointer' }}
+                                    >
                                         {event.coverImageKey && (
                                             <img
                                                 src={`${API_URL}/uploads/events/${encodeURIComponent(event.coverImageKey)}`}
@@ -508,7 +579,12 @@ export default function OrganizerDashboard() {
                                         </span>
 
                                         <div className="organizer-event-actions">
-                                            <button onClick={() => void handleParticipants(event)}>
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    void handleParticipants(event)
+                                                }}
+                                            >
                                                 شرکت‌کنندگان
                                             </button>
 
@@ -517,7 +593,12 @@ export default function OrganizerDashboard() {
                                                     <button onClick={() => void openEditForm(event)}>
                                                         ویرایش
                                                     </button>
-                                                    <button onClick={() => void handleCancel(event)}>
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation()
+                                                            void handleCancel(event)
+                                                        }}
+                                                    >
                                                         لغو رویداد
                                                     </button>
                                                 </>

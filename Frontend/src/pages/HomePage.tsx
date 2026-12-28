@@ -28,6 +28,7 @@ function HomePage() {
   const [events, setEvents] = useState<HomeEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     async function loadEvents() {
@@ -51,6 +52,7 @@ function HomePage() {
   }, [])
   return (
     <div className="home-page" dir="rtl">
+
       <header className="site-header">
         <a className="brand" href="#home">
           <img
@@ -61,15 +63,28 @@ function HomePage() {
           <span>Campus.Events</span>
         </a>
 
-        <nav className="main-nav">
-          <a className="active" href="#home">خانه</a>
-          <a href="#events">رویدادها</a>
-          <a href="#about">درباره ما</a>
-          <a href="#contact">تماس با ما</a>
+        <button
+          className="menu-toggle"
+          type="button"
+          aria-label="باز و بسته کردن منو"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+
+        <nav className={`main-nav ${menuOpen ? 'menu-open' : ''}`}>
+          <a className="active" href="#home" onClick={() => setMenuOpen(false)}>خانه</a>
+          <a href="#events" onClick={() => setMenuOpen(false)}>رویدادها</a>
+          <a href="#about" onClick={() => setMenuOpen(false)}>درباره ما</a>
+          <a href="#contact" onClick={() => setMenuOpen(false)}>تماس با ما</a>
         </nav>
 
         <a className="login-button" href="/login">ورود / ثبت‌نام</a>
       </header>
+
 
       <main>
         <section className="hero-section" id="home">
@@ -115,7 +130,11 @@ function HomePage() {
           {!loading && !error && (
             <div className="events-grid">
               {events.map((event) => (
-                <article className="event-card" key={event.id}>
+                <a
+                  className="event-card"
+                  key={event.id}
+                  href={`/events/${event.id}`}
+                >
                   <div className="event-image">
                     <img
                       src={
@@ -145,7 +164,7 @@ function HomePage() {
 
                     <p><span>⌖</span>{event.location}</p>
                   </div>
-                </article>
+                </a>
               ))}
             </div>
           )}

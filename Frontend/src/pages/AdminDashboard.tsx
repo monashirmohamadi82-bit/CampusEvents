@@ -40,6 +40,7 @@ function isActive(status: UserDetails['accountStatus']) {
 
 function AdminDashboard() {
     const [tab, setTab] = useState<Tab>('overview')
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [users, setUsers] = useState<User[]>([])
     const [search, setSearch] = useState('')
     const [loading, setLoading] = useState(true)
@@ -57,6 +58,7 @@ function AdminDashboard() {
     const [eventFormOpen, setEventFormOpen] = useState(false)
     const [editingEvent, setEditingEvent] = useState<EventDetails | null>(null)
     const [selectedOrganizerId, setSelectedOrganizerId] = useState('')
+
 
     const [eventForm, setEventForm] = useState<EventRequest>({
         title: '',
@@ -307,7 +309,7 @@ function AdminDashboard() {
 
     return (
         <div className="admin-layout" dir="rtl">
-            <aside className="admin-sidebar">
+            <aside className={`admin-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
                 <div className="admin-brand">
                     <span className="admin-brand-icon">C</span>
                     <div>
@@ -325,12 +327,26 @@ function AdminDashboard() {
                 </div>
 
                 <nav className="admin-nav">
-                    <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}>
+                    <button
+                        className={tab === 'overview' ? 'active' : ''}
+                        onClick={() => {
+                            setTab('overview')
+                            setMobileMenuOpen(false)
+                        }}
+                    >
                         نمای کلی
                     </button>
-                    <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>
+
+                    <button
+                        className={tab === 'users' ? 'active' : ''}
+                        onClick={() => {
+                            setTab('users')
+                            setMobileMenuOpen(false)
+                        }}
+                    >
                         مدیریت کاربران
                     </button>
+
                     <button
                         className={tab === 'events' ? 'active' : ''}
                         onClick={() => {
@@ -338,19 +354,38 @@ function AdminDashboard() {
                             void loadEvents()
                             setSelectedEvent(null)
                             setParticipants(null)
+                            setMobileMenuOpen(false)
                         }}
                     >
                         مدیریت رویدادها
                     </button>
-                    <button className={tab === 'create-organizer' ? 'active' : ''} onClick={() => setTab('create-organizer')}>
+
+                    <button
+                        className={tab === 'create-organizer' ? 'active' : ''}
+                        onClick={() => {
+                            setTab('create-organizer')
+                            setMobileMenuOpen(false)
+                        }}
+                    >
                         ایجاد برگزارکننده
                     </button>
                 </nav>
 
-                <button className="admin-logout" onClick={logout}>خروج از حساب</button>
+                <button className="admin-logout" onClick={logout}>
+                    خروج از حساب
+                </button>
             </aside>
 
             <main className="admin-main">
+                <button
+                    type="button"
+                    className="admin-mobile-toggle"
+                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    aria-label="باز کردن منو"
+                    aria-expanded={mobileMenuOpen}
+                >
+                    ☰
+                </button>
                 <header className="admin-header">
                     <div>
                         <h1>داشبورد مدیریت</h1>
