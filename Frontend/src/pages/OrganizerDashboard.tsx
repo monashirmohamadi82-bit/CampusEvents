@@ -411,6 +411,7 @@ export default function OrganizerDashboard() {
                         رویدادهای من
                     </button>
 
+
                     <button
                         className={activeTab === 'stats' ? 'active' : ''}
                         onClick={() => {
@@ -538,7 +539,10 @@ export default function OrganizerDashboard() {
 
                                                 <button
                                                     type="button"
-                                                    onClick={() => void openEditForm(event)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation()
+                                                        void openEditForm(event)
+                                                    }}
                                                 >
                                                     ویرایش
                                                 </button>
@@ -609,7 +613,13 @@ export default function OrganizerDashboard() {
 
                                             {!event.isCancelled && (
                                                 <>
-                                                    <button onClick={() => void openEditForm(event)}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation()
+                                                            void openEditForm(event)
+                                                        }}
+                                                    >
                                                         ویرایش
                                                     </button>
                                                     <button
