@@ -11,9 +11,10 @@ interface EventDetails {
     endsAt: string
     location: string
     capacity: number
-    confirmedRegistrationCount: number
-    availableCapacity: number
+    confirmedRegistrationCount?: number
+    availableCapacity?: number
     coverImageKey: string | null
+    isCancelled?: boolean
 }
 
 const categoryNames: Record<string, string> = {
@@ -45,12 +46,30 @@ function EventDetailsPage() {
     useEffect(() => {
         async function loadEvent() {
             try {
-                const response = await fetch(
-                    `${getApiBaseUrl()}/api/events/${eventId}`
-                )
+                const apiBaseUrl = getApiBaseUrl()
+                const token = sessionStorage.getItem('accessToken')
+                const role = sessionStorage.getItem('userRole')
+
+                const isManager =
+                    role === '2' ||
+                    role === '3' ||
+                    role === 'Organizer' ||
+                    role === 'Admin'
+
+                const endpoint = isManager
+                    ? `/api/events/${eventId}/manage`
+                    : `/api/events/${eventId}`
+
+                const response = await fetch(`${apiBaseUrl}${endpoint}`, {
+                    headers: {
+                        ...(token
+                            ? { Authorization: `Bearer ${token}` }
+                            : {}),
+                    },
+                })
 
                 if (!response.ok) {
-                    throw new Error('رویداد موردنظر پیدا نشد.')
+                    throw new Error('رویداد موردنظر پیدا نشد یا اجازه دسترسی ندارید.')
                 }
 
                 const data: EventDetails = await response.json()
@@ -62,7 +81,12 @@ function EventDetailsPage() {
             }
         }
 
-        if (eventId) void loadEvent()
+        if (eventId) {
+            void loadEvent()
+        } else {
+            setError('شناسه رویداد معتبر نیست.')
+            setLoading(false)
+        }
     }, [eventId])
 
     if (loading) {
@@ -73,6 +97,8 @@ function EventDetailsPage() {
         return <div className="event-details-message">{error || 'رویداد پیدا نشد.'}</div>
     }
 
+    const isPast = new Date(event.endsAt).getTime() < Date.now()
+
     const imageUrl = event.coverImageKey
         ? `${getApiBaseUrl()}/uploads/events/${encodeURIComponent(event.coverImageKey)}`
         : '/university-campus.jpg'
@@ -81,7 +107,32 @@ function EventDetailsPage() {
         <div className="event-details-page" dir="rtl">
             <header className="details-header">
                 <a href="/" className="details-brand">🎓 Campus.Events</a>
-                <a href="/events" className="details-back">بازگشت به رویدادها</a>
+                <a
+                    href={
+                        sessionStorage.getItem('userRole') === '2' ||
+                            sessionStorage.getItem('userRole') === 'Organizer'
+                            ? '/organizer/dashboard'
+                            : sessionStorage.getItem('userRole') === '3' ||
+                                sessionStorage.getItem('userRole') === 'Admin'
+                                ? '/admin/dashboard'
+                                : sessionStorage.getItem('userRole') === '1' ||
+                                    sessionStorage.getItem('userRole') === 'Student'
+                                    ? '/student/dashboard'
+                                    : '/events'
+                    }
+                    className="details-back"
+                >
+                    {sessionStorage.getItem('userRole') === '2' ||
+                        sessionStorage.getItem('userRole') === 'Organizer'
+                        ? 'بازگشت به پنل برگزارکننده'
+                        : sessionStorage.getItem('userRole') === '3' ||
+                            sessionStorage.getItem('userRole') === 'Admin'
+                            ? 'بازگشت به پنل مدیریت'
+                            : sessionStorage.getItem('userRole') === '1' ||
+                                sessionStorage.getItem('userRole') === 'Student'
+                                ? 'بازگشت به داشبورد دانشجو'
+                                : 'بازگشت به رویدادها'}
+                </a>
             </header>
 
             <main className="event-details-container">
@@ -93,6 +144,14 @@ function EventDetailsPage() {
                     <span className="details-category">
                         {categoryNames[String(event.category)] ?? 'رویداد'}
                     </span>
+
+                    {event.isCancelled && (
+                        <p>وضعیت: لغو شده</p>
+                    )}
+
+                    {!event.isCancelled && isPast && (
+                        <p>وضعیت: برگزار شده</p>
+                    )}
 
                     <h1>{event.title}</h1>
 
@@ -121,20 +180,26 @@ function EventDetailsPage() {
                             <span>{event.capacity} نفر</span>
                         </div>
 
-                        <div>
-                            <strong>تعداد ثبت‌نام قطعی</strong>
-                            <span>{event.confirmedRegistrationCount} نفر</span>
-                        </div>
+                        {event.confirmedRegistrationCount !== undefined && (
+                            <div>
+                                <strong>تعداد ثبت‌نام قطعی</strong>
+                                <span>{event.confirmedRegistrationCount} نفر</span>
+                            </div>
+                        )}
 
-                        <div>
-                            <strong>ظرفیت باقی‌مانده</strong>
-                            <span>{event.availableCapacity} نفر</span>
-                        </div>
+                        {event.availableCapacity !== undefined && (
+                            <div>
+                                <strong>ظرفیت باقی‌مانده</strong>
+                                <span>{event.availableCapacity} نفر</span>
+                            </div>
+                        )}
                     </div>
 
-                    <a className="details-register-button" href="/login">
-                        ورود / ثبت‌نام برای شرکت در رویداد
-                    </a>
+                    {!isPast && !event.isCancelled && (
+                        <a className="details-register-button" href="/login">
+                            ورود / ثبت‌نام برای شرکت در رویداد
+                        </a>
+                    )}
                 </div>
             </main>
         </div>

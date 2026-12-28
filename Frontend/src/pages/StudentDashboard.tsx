@@ -14,7 +14,10 @@ const API_URL = getApiBaseUrl()
 type Tab = 'overview' | 'events' | 'registrations' | 'profile'
 
 function StudentDashboard() {
-    const [activeTab, setActiveTab] = useState<Tab>('overview')
+    const [activeTab, setActiveTab] = useState<Tab>(() => {
+        const params = new URLSearchParams(window.location.search)
+        return params.get('tab') === 'registrations' ? 'registrations' : 'overview'
+    })
     const [profile, setProfile] = useState<StudentProfile | null>(null)
     const [events, setEvents] = useState<EventItem[]>([])
     const [registrations, setRegistrations] = useState<StudentRegistration[]>([])

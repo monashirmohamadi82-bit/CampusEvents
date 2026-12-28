@@ -137,6 +137,8 @@ function AuthPage() {
 
       const role = session.user?.role
 
+      sessionStorage.setItem('userRole', String(role))
+
       if (role === 3 || role === 'Admin') {
         window.location.href = '/admin/dashboard'
       } else if (role === 2 || role === 'Organizer') {
