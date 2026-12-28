@@ -564,3 +564,22 @@
         overflow-x: auto;
     }
 }
+
+.student-event-details-button {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.student-event-details-button:hover {
+    background: #1d4ed8;
+}

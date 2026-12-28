@@ -525,14 +525,24 @@ export default function OrganizerDashboard() {
                                             <h3>{event.title}</h3>
                                             <p>مکان: {event.location}</p>
                                             <p>ظرفیت: {event.capacity} نفر</p>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation()
-                                                    void openEditForm(event)
-                                                }}
-                                            >
-                                                ویرایش
-                                            </button>
+
+                                            <div className="organizer-event-actions">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        window.location.href = `/events/${event.id}`
+                                                    }}
+                                                >
+                                                    مشاهده جزئیات
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => void openEditForm(event)}
+                                                >
+                                                    ویرایش
+                                                </button>
+                                            </div>
                                         </article>
                                     ))}
                                 </div>
@@ -577,6 +587,15 @@ export default function OrganizerDashboard() {
                                         <span className={`organizer-status ${event.isCancelled ? 'cancelled' : 'active'}`}>
                                             {event.isCancelled ? 'لغوشده' : 'فعال'}
                                         </span>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                window.location.href = `/events/${event.id}`
+                                            }}
+                                        >
+                                            مشاهده جزئیات
+                                        </button>
 
                                         <div className="organizer-event-actions">
                                             <button

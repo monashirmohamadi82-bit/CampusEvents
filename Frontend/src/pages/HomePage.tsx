@@ -130,11 +130,7 @@ function HomePage() {
           {!loading && !error && (
             <div className="events-grid">
               {events.map((event) => (
-                <a
-                  className="event-card"
-                  key={event.id}
-                  href={`/events/${event.id}`}
-                >
+                <article className="event-card" key={event.id}>
                   <div className="event-image">
                     <img
                       src={
@@ -163,8 +159,15 @@ function HomePage() {
                     </p>
 
                     <p><span>⌖</span>{event.location}</p>
+
+                    <a
+                      className="home-event-details-button"
+                      href={`/events/${event.id}`}
+                    >
+                      مشاهده جزئیات
+                    </a>
                   </div>
-                </a>
+                </article>
               ))}
             </div>
           )}

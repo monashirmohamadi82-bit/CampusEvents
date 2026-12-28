@@ -74,18 +74,6 @@ function StudentDashboard() {
         }
     }
 
-    async function register(eventId: string) {
-        if (!window.confirm('آیا برای این رویداد ثبت‌نام می‌کنید؟')) return
-
-        try {
-            await studentApi.register(eventId)
-            alert('درخواست ثبت‌نام با موفقیت انجام شد.')
-            await loadDashboard()
-        } catch (err) {
-            alert(err instanceof Error ? err.message : 'ثبت‌نام انجام نشد')
-        }
-    }
-
     async function cancelRegistration(eventId: string) {
         if (!window.confirm('از لغو ثبت‌نام مطمئن هستید؟')) return
 
@@ -170,8 +158,6 @@ function StudentDashboard() {
                     <article
                         className="student-event-card"
                         key={event.id}
-                        onClick={() => window.location.href = `/events/${event.id}`}
-                        style={{ cursor: 'pointer' }}
                     >
                         {event.coverImageKey && (
                             <img
@@ -181,21 +167,28 @@ function StudentDashboard() {
                             />
                         )}
 
-                        <div className="event-category">{categoryName(event.category)}</div>
-                        <h3>{event.title}</h3>
-                        <p>{event.description}</p>
-                        <div className="event-meta">📅 {formatDate(event.startsAt)}</div>
-                        <div className="event-meta">📍 {event.location}</div>
-                        <div className="event-meta">
-                            ظرفیت باقی‌مانده: {event.remainingCapacity ?? event.capacity - event.confirmedRegistrationCount}
+                        <div className="event-category">
+                            {categoryName(event.category)}
                         </div>
+
+                        <h3>{event.title}</h3>
+
+                        <div className="event-meta">
+                            📅 {formatDate(event.startsAt)}
+                        </div>
+
+                        <div className="event-meta">
+                            📍 {event.location}
+                        </div>
+
                         <button
-                            onClick={(e) => {
-                                e.stopPropagation()
-                                void register(event.id)
+                            type="button"
+                            className="student-event-details-button"
+                            onClick={() => {
+                                window.location.href = `/events/${event.id}`
                             }}
                         >
-                            ثبت‌نام در رویداد
+                            مشاهده جزئیات
                         </button>
                     </article>
                 ))}

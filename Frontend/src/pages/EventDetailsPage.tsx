@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getApiBaseUrl } from '../services/api'
 import './EventDetailsPage.css'
+import { studentApi } from '../services/studentApi'
 
 interface EventDetails {
     id: string
@@ -13,8 +14,12 @@ interface EventDetails {
     capacity: number
     confirmedRegistrationCount?: number
     availableCapacity?: number
-    coverImageKey: string | null
+    coverImageKey?: string | null
     isCancelled?: boolean
+    currentUserRegistration?: {
+        registrationStatus: string | number
+        waitlistPosition?: number | null
+    } | null
 }
 
 const categoryNames: Record<string, string> = {
@@ -42,6 +47,8 @@ function EventDetailsPage() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const eventId = window.location.pathname.split('/')[2]
+    const [registering, setRegistering] = useState(false)
+    const [registrationMessage, setRegistrationMessage] = useState('')
 
     useEffect(() => {
         async function loadEvent() {
@@ -73,7 +80,29 @@ function EventDetailsPage() {
                 }
 
                 const data: EventDetails = await response.json()
-                setEvent(data)
+
+                if (role === '1' || role === 'Student') {
+                    const registrations = await studentApi.getMyRegistrations()
+
+                    const myRegistration = registrations.find(
+                        registration =>
+                            registration.eventId.toLowerCase() === eventId.toLowerCase()
+                    )
+
+                    setEvent({
+                        ...data,
+                        currentUserRegistration: myRegistration
+                            ? {
+                                registrationStatus: myRegistration.registrationStatus,
+                                waitlistPosition: myRegistration.waitlistPosition,
+                            }
+                            : null,
+                    })
+                } else {
+                    setEvent(data)
+                }
+
+                setRegistrationMessage('')
             } catch {
                 setError('دریافت اطلاعات رویداد با مشکل مواجه شد.')
             } finally {
@@ -89,6 +118,51 @@ function EventDetailsPage() {
         }
     }, [eventId])
 
+    async function handleRegister() {
+        if (registering) return
+
+        setRegistering(true)
+        setRegistrationMessage('')
+
+        try {
+            await studentApi.register(eventId)
+
+            const updatedEvent = await studentApi.getEvent(eventId)
+            const registrations = await studentApi.getMyRegistrations()
+
+            const myRegistration = registrations.find(
+                registration =>
+                    registration.eventId.toLowerCase() === eventId.toLowerCase()
+            )
+
+            setEvent({
+                ...updatedEvent,
+                currentUserRegistration: myRegistration
+                    ? {
+                        registrationStatus: myRegistration.registrationStatus,
+                        waitlistPosition: myRegistration.waitlistPosition,
+                    }
+                    : null,
+            })
+
+            const status = updatedEvent.currentUserRegistration?.registrationStatus
+
+            if (status === 'Confirmed' || status === 0) {
+                setRegistrationMessage('ثبت‌نام شما با موفقیت قطعی شد.')
+            } else if (status === 'Waitlisted' || status === 1) {
+                setRegistrationMessage('ثبت‌نام شما انجام شد و در فهرست انتظار قرار گرفتید.')
+            } else {
+                setRegistrationMessage('درخواست ثبت‌نام شما ثبت شد.')
+            }
+        } catch (err) {
+            setRegistrationMessage(
+                err instanceof Error ? err.message : 'ثبت‌نام انجام نشد.'
+            )
+        } finally {
+            setRegistering(false)
+        }
+    }
+
     if (loading) {
         return <div className="event-details-message">در حال دریافت اطلاعات رویداد...</div>
     }
@@ -98,6 +172,23 @@ function EventDetailsPage() {
     }
 
     const isPast = new Date(event.endsAt).getTime() < Date.now()
+
+    const userRole = sessionStorage.getItem('userRole')
+    const isStudent = userRole === '1' || userRole === 'Student'
+    const isGuest = !sessionStorage.getItem('accessToken')
+
+    const registration = event.currentUserRegistration
+
+    const registrationStatus = registration?.registrationStatus
+
+    const isConfirmed =
+        registrationStatus === 'Confirmed' || registrationStatus === 0
+
+    const isWaitlisted =
+        registrationStatus === 'Waitlisted' || registrationStatus === 1
+
+    const hasActiveRegistration =
+        isConfirmed || isWaitlisted
 
     const imageUrl = event.coverImageKey
         ? `${getApiBaseUrl()}/uploads/events/${encodeURIComponent(event.coverImageKey)}`
@@ -196,9 +287,42 @@ function EventDetailsPage() {
                     </div>
 
                     {!isPast && !event.isCancelled && (
-                        <a className="details-register-button" href="/login">
-                            ورود / ثبت‌نام برای شرکت در رویداد
-                        </a>
+                        <>
+                            {isGuest && (
+                                <a className="details-register-button" href="/login">
+                                    ورود / ثبت‌نام برای شرکت در رویداد
+                                </a>
+                            )}
+
+                            {isStudent && isConfirmed && (
+                                <p role="status">
+                                    ثبت‌نام شما در این رویداد قطعی شده است.
+                                </p>
+                            )}
+
+                            {isStudent && isWaitlisted && (
+                                <p role="status">
+                                    شما در فهرست انتظار هستید.
+                                    {registration?.waitlistPosition
+                                        ? ` جایگاه شما: ${registration.waitlistPosition}`
+                                        : ''}
+                                </p>
+                            )}
+
+                            {isStudent && !hasActiveRegistration && (
+                                <button
+                                    className="details-register-button"
+                                    onClick={() => void handleRegister()}
+                                    disabled={registering}
+                                >
+                                    {registering ? 'در حال ثبت‌نام...' : 'ثبت‌نام در رویداد'}
+                                </button>
+                            )}
+                        </>
+                    )}
+
+                    {registrationMessage && (
+                        <p role="status">{registrationMessage}</p>
                     )}
                 </div>
             </main>
