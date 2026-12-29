@@ -509,7 +509,7 @@ https://github.com/monashirmohamadi82-bit/CampusEvents
 
 
 - **Live Application:** https://campusevents.flyasp.net/
-- **Local Demo Video:** [لینک فیلم اجرای برنامه در حالت محلی]
+- **Local Demo Video:** https://drive.google.com/file/d/1w3yObQhkMMqoOruHreT-VkJ3KMUMlwjL/view?usp=drive_link
 
 ### فایل‌های مستندات پروژه
 
